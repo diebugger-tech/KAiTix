@@ -198,9 +198,13 @@ jobs:
         uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # AppImage: linuxdeploy scheitert beim Strippen der PyInstaller-Bibliotheken
+          # (neuere ELF-Abschnitte wie .relr.dyn). Ohne Strippen klappt es.
+          NO_STRIP: "true"
         with:
           projectPath: desktop/tauri
           tauriScript: npx --yes @tauri-apps/cli@2.12.6
+          args: --verbose
           releaseId: ${{ needs.release.outputs.release_id }}
 
       # Ohne Ausführrecht startet der Server im .deb/AppImage nicht.
