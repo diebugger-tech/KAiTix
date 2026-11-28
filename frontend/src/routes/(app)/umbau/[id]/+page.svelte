@@ -6,7 +6,7 @@
   import EndenAnsicht from '$lib/components/umbau/EndenAnsicht.svelte';
   import Ereignisprotokoll from '$lib/components/umbau/Ereignisprotokoll.svelte';
   import UmbauDruck from '$lib/components/umbau/UmbauDruck.svelte';
-  import { ArrowLeft, ArrowRight, Construction, Printer, X } from '@lucide/svelte';
+  import { ArrowLeft, ArrowRight, Construction, FileDown, Printer, X } from '@lucide/svelte';
 
   const umbauId = Number(page.params.id ?? '0');
 
@@ -104,6 +104,16 @@
               <Printer class="w-4 h-4" />
               Druckliste
             </button>
+            <!-- PDF: dieselbe Liste als Datei zum Verschicken per E-Mail -->
+            <a
+              href={`/api/v1/umbau/${umbau.id}/pdf`}
+              download
+              title="Umbau-Liste als PDF herunterladen (Stand jetzt)"
+              class="flex items-center gap-2 px-3 min-h-11 rounded-lg text-sm text-[var(--color-text)] border border-[var(--color-border2)] hover:bg-[var(--color-border)] transition"
+            >
+              <FileDown class="w-4 h-4" />
+              PDF
+            </a>
           {/if}
           {#if verwerfbar}
             <button

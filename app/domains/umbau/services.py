@@ -338,7 +338,7 @@ class UmbauService:
         # gelöscht (cable_id NULL), hilft die Kabelnummer aus der Textkopie.
         gruppen: dict[str, list[UmbauEnde]] = {}
         for ende in enden:
-            gruppen.setdefault(_kabel_schluessel(ende), []).append(ende)
+            gruppen.setdefault(regeln.kabel_schluessel(ende), []).append(ende)
         ergebnis = []
         for ende in enden:
             daten = {
@@ -347,7 +347,7 @@ class UmbauService:
             }
             daten["gegenseite"] = [
                 f"{anderes.soll_device_name}:{anderes.soll_port}"
-                for anderes in gruppen[_kabel_schluessel(ende)]
+                for anderes in gruppen[regeln.kabel_schluessel(ende)]
                 if anderes.seite != ende.seite
             ]
             daten["sperrgrund"] = regeln.sperrgrund(ende.status, umbau_status)
@@ -561,11 +561,3 @@ class UmbauService:
                 f"„{regeln.UMBAU_STATUS_LABEL.get(umbau.status, umbau.status)}“."
             ),
         )
-
-
-def _kabel_schluessel(ende: UmbauEnde) -> str:
-    if ende.cable_id is not None:
-        return f"id:{ende.cable_id}"
-    if ende.nachtrag_nr is not None:
-        return f"nachtrag:{ende.nachtrag_nr}"
-    return f"nr:{ende.kabel_nr}" if ende.kabel_nr else f"ende:{ende.id}"

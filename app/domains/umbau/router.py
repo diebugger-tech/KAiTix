@@ -1,12 +1,14 @@
+import asyncio
 from typing import List
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_username
 from app.core.database import get_db
 from app.domains.umbau.buchung import EndenBuchung
 from app.domains.umbau.nachtrag import NachtragService
+from app.domains.umbau.pdf import dateiname, umbau_pdf
 from app.domains.umbau.schemas import (
     AnklemmenEingabe,
     EndeOut,
@@ -41,6 +43,31 @@ async def list_umbauten(db: AsyncSession = Depends(get_db)):
 async def get_umbau(umbau_id: int, db: AsyncSession = Depends(get_db)):
     """Umbau mit Erfassungsfortschritt je Gerät, Enden, Fortschritt und Sperrgründen."""
     return await UmbauService(db).detail(umbau_id)
+
+
+@router.get(
+    "/{umbau_id}/pdf",
+    response_class=Response,
+    responses={200: {"content": {"application/pdf": {}}}},
+)
+async def umbau_pdf_export(umbau_id: int, db: AsyncSession = Depends(get_db)):
+    """Umbau-Liste als PDF (A4 quer) zum Verschicken und Ausdrucken. Ab dem Einfrieren."""
+    detail = UmbauDetail.model_validate(
+        await UmbauService(db).detail(umbau_id), from_attributes=True
+    )
+    if not detail.enden:
+        raise HTTPException(
+            status_code=409,
+            detail="Die PDF gibt es erst nach dem Einfrieren: vorher hat der Umbau keine Enden.",
+        )
+    inhalt = await asyncio.to_thread(umbau_pdf, detail)
+    return Response(
+        content=inhalt,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{dateiname(detail.id, detail.name)}"'
+        },
+    )
 
 
 @router.post(
