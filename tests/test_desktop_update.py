@@ -218,6 +218,7 @@ async def test_paket_meldet_version_und_hat_kein_git_update(
 ):
     monkeypatch.delenv(desktop_router.REPO_ENV, raising=False)
     monkeypatch.setenv(desktop_router.VERSION_ENV, "0.2.0")
+    monkeypatch.setenv(desktop_router.INSTANZ_ENV, "abc123")
 
     info = (await client.get(f"{API}/info")).json()
     pruefen = await client.post(f"{API}/update/pruefen", headers=UPDATE)
@@ -227,6 +228,7 @@ async def test_paket_meldet_version_und_hat_kein_git_update(
         "desktop": True,
         "modus": "paket",
         "version": "0.2.0",
+        "instanz": "abc123",
         "branch": None,
         "commit": None,
         "datum": None,

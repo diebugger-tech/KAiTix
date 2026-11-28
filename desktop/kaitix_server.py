@@ -49,11 +49,13 @@ def wurzel() -> Path:
     return Path(gepackt) if gepackt else HIER.parent
 
 
-def umgebung_setzen(daten: Path, port: int, version: str) -> None:
+def umgebung_setzen(daten: Path, port: int, version: str, instanz: str = "") -> None:
     """Vor dem ersten Import von app.*: die Einstellungen lesen die Umgebung beim Import."""
     os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{daten / 'kaitix.db'}"
     os.environ["ALLOWED_ORIGINS"] = f"http://127.0.0.1:{port},http://localhost:{port}"
     os.environ["KAITIX_DESKTOP_VERSION"] = version
+    # Kennung dieses Starts: die Tauri-App erkennt daran ihren eigenen Server.
+    os.environ["KAITIX_DESKTOP_INSTANZ"] = instanz
     # Der Programmordner ist im Paket schreibgeschützt (/usr/lib, AppImage, Programme).
     os.environ["KAITIX_DATEIEN_DIR"] = str(daten)
     # Das Paket hat keinen Git-Checkout: kein git-Update anbieten.
@@ -91,6 +93,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--daten", type=Path, default=standard_daten())
     parser.add_argument("--version", default=ENTWICKLUNGSVERSION)
     parser.add_argument(
+        "--instanz", default="", help="Kennung dieses Starts (von der App)"
+    )
+    parser.add_argument(
         "--demo",
         choices=("0", "1"),
         default=os.environ.get("KAITIX_DEMO_DATEN", "1"),
@@ -107,7 +112,7 @@ def main(argv: list[str] | None = None) -> int:
 
     daten: Path = args.daten.expanduser()
     daten.mkdir(parents=True, exist_ok=True)
-    umgebung_setzen(daten, args.port, args.version)
+    umgebung_setzen(daten, args.port, args.version, args.instanz)
 
     melde(f"KAiTix {args.version}, Daten {daten}")
     vorlagen_kopieren(daten, root)

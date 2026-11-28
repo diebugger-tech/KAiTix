@@ -31,6 +31,7 @@ router = APIRouter()
 
 REPO_ENV = "KAITIX_DESKTOP_REPO"
 VERSION_ENV = "KAITIX_DESKTOP_VERSION"
+INSTANZ_ENV = "KAITIX_DESKTOP_INSTANZ"
 NEUSTART_ENV = "KAITIX_DESKTOP_NEUSTART"
 UPDATE_HEADER = "x-kaitix-update"
 NEUSTART_VERZOEGERUNG = 1.5  # Sekunden, damit die Antwort noch ankommt
@@ -97,6 +98,9 @@ async def info() -> dict[str, Any]:
             "desktop": True,
             "modus": "paket",
             "version": paket_version,
+            # Kennung des Starts: die App prüft daran, dass sie ihren eigenen Server
+            # vor sich hat (kein Geheimnis, nur gegen fremde Dienste auf dem Port).
+            "instanz": os.environ.get(INSTANZ_ENV, ""),
             "branch": None,
             "commit": None,
             "datum": None,

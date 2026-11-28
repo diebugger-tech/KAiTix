@@ -4,15 +4,20 @@
 //! - Der Server ist ein PyInstaller-Ordner (desktop/pakete), als Ressource im Paket.
 //!   Er lauscht nur auf 127.0.0.1:8790 (KAITIX_DESKTOP_PORT ändert den Port).
 //! - Daten: Linux ~/.local/share/kaitix, Windows %APPDATA%\kaitix. Log: server.log dort.
-//! - Läuft KAiTix auf dem Port schon, öffnet die App nur ein Fenster darauf.
-//! - Links nach außen und neue Fenster öffnen im System-Browser; Downloads (PDF,
-//!   Excel, CSV) landen im Download-Ordner und werden danach geöffnet.
-//! - Beim Beenden der App endet auch der Server, den sie gestartet hat.
+//! - Die App öffnet nur ihren eigenen Server: sie gibt ihm bei jedem Start eine neue
+//!   Kennung mit und prüft sie in GET /api/v1/desktop/info. Ist der Port belegt,
+//!   startet sie nicht (kein fremder Dienst im KAiTix-Fenster).
+//! - http(s)-Links nach außen und neue Fenster öffnen im System-Browser, andere
+//!   Schemata gar nicht. Downloads nur von KAiTix selbst; sie landen im Download-Ordner,
+//!   Export-Dateitypen (PDF, Excel, CSV …) werden danach geöffnet.
+//! - Beim Beenden der App endet auch der Server.
 
 // Kein Konsolenfenster unter Windows im Release-Build.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::collections::hash_map::RandomState;
 use std::fs::{self, File, OpenOptions};
+use std::hash::{BuildHasher, Hasher};
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
@@ -28,8 +33,12 @@ const STANDARD_PORT: u16 = 8790;
 /// Erster Start mit Demo-Daten braucht am längsten.
 const START_WARTEN: Duration = Duration::from_secs(120);
 const PRUEF_TAKT: Duration = Duration::from_millis(500);
+/// Downloads mit diesen Endungen öffnet die App nach dem Speichern (Exporte von KAiTix).
+const OEFFNEN_ENDUNGEN: [&str; 9] = [
+    "pdf", "csv", "xlsx", "ods", "md", "txt", "json", "svg", "png",
+];
 
-/// Der Server, den diese App gestartet hat (None: lief schon oder noch nicht gestartet).
+/// Der Server, den diese App gestartet hat (None: noch nicht gestartet).
 struct Server(Mutex<Option<Child>>);
 
 fn main() {
@@ -41,18 +50,19 @@ fn main() {
             let fenster = fenster_bauen(app.handle(), basis.clone())?;
             // Starten im Haupt-Thread: unter Linux endet der Server mit dem Thread, der
             // ihn gestartet hat (PR_SET_PDEATHSIG), also mit der App. Warten im Hintergrund.
-            let gestartet = starten(app.handle(), port);
+            let instanz = kennung();
+            let gestartet = starten(app.handle(), port, &instanz);
             let handle = app.handle().clone();
-            thread::spawn(
-                move || match gestartet.and_then(|log| warten(&handle, port, log)) {
+            thread::spawn(move || {
+                match gestartet.and_then(|log| warten(&handle, port, &log, &instanz)) {
                     Ok(()) => {
                         if let Err(err) = fenster.navigate(basis) {
                             eprintln!("KAiTix: Fenster lädt nicht: {err}");
                         }
                     }
                     Err(meldung) => fehler_zeigen(&fenster, &meldung),
-                },
-            );
+                }
+            });
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -75,60 +85,84 @@ fn port() -> u16 {
 /// Hauptfenster: zeigt erst die Startseite (static/index.html), dann KAiTix.
 fn fenster_bauen(handle: &AppHandle, basis: Url) -> tauri::Result<WebviewWindow> {
     let navigation_basis = basis.clone();
+    let download_basis = basis.clone();
     WebviewWindowBuilder::new(handle, "main", WebviewUrl::App("index.html".into()))
         .title("KAiTix")
         .inner_size(1440.0, 900.0)
         .min_inner_size(800.0, 500.0)
         .resizable(true)
-        // Im Fenster bleiben nur KAiTix und die eigene Startseite; alles andere öffnet
-        // der System-Browser.
+        // Im Fenster bleiben nur KAiTix und die eigene Startseite; http(s) nach außen
+        // öffnet der System-Browser, andere Schemata (file:, Programm-Handler) gar nicht.
         .on_navigation(move |url| {
             if ist_lokal(url, &navigation_basis) {
                 return true;
             }
-            extern_oeffnen(url.as_str());
+            if ist_web(url) {
+                extern_oeffnen(url.as_str());
+            }
             false
         })
         // window.open und target=_blank: immer im System-Browser.
         .on_new_window(|url, _features| {
-            if matches!(url.scheme(), "http" | "https") {
+            if ist_web(&url) {
                 extern_oeffnen(url.as_str());
             }
             NewWindowResponse::Deny
         })
-        // Exporte: Ziel ist schon „Downloads/<Dateiname>“; nach dem Speichern öffnen.
-        .on_download(|_webview, event| {
-            if let DownloadEvent::Finished {
+        // Exporte: nur von KAiTix (auch blob:/data: aus der Seite). Ziel ist schon
+        // „Downloads/<Dateiname>“; danach öffnen, wenn es ein Export-Dateityp ist.
+        .on_download(move |_webview, event| match event {
+            DownloadEvent::Requested { url, .. } => {
+                url.origin() == download_basis.origin() || url.scheme() == "data"
+            }
+            DownloadEvent::Finished {
                 path: Some(pfad),
                 success: true,
                 ..
-            } = event
-            {
-                extern_oeffnen(&pfad.to_string_lossy());
+            } => {
+                if ist_export(&pfad) {
+                    extern_oeffnen(&pfad.to_string_lossy());
+                }
+                true
             }
-            true
+            _ => true,
         })
         .build()
 }
 
+fn ist_web(url: &Url) -> bool {
+    matches!(url.scheme(), "http" | "https")
+}
+
+fn ist_export(pfad: &Path) -> bool {
+    pfad.extension()
+        .and_then(|endung| endung.to_str())
+        .map(|endung| OEFFNEN_ENDUNGEN.contains(&endung.to_ascii_lowercase().as_str()))
+        .unwrap_or(false)
+}
+
 fn ist_lokal(url: &Url, basis: &Url) -> bool {
     url.origin() == basis.origin()
-        || matches!(url.scheme(), "tauri" | "about" | "data" | "blob")
+        || matches!(url.scheme(), "tauri" | "about")
         || url.host_str() == Some("tauri.localhost")
 }
 
 // --- Server -----------------------------------------------------------------------
 
-/// Server starten, falls nötig. Ok(Some(log)): gestartet; Ok(None): lief schon.
-/// Err: Text für das Fenster.
-fn starten(handle: &AppHandle, port: u16) -> Result<Option<PathBuf>, String> {
-    if kaitix_antwortet(port) {
-        return Ok(None); // läuft schon (zweites Fenster, oder Start von Hand)
-    }
+/// Zufällige Kennung je Start (RandomState ist je Prozess zufällig initialisiert).
+fn kennung() -> String {
+    let teil = || RandomState::new().build_hasher().finish();
+    format!("{:016x}{:016x}", teil(), teil())
+}
+
+/// Eigenen Server starten. Ok(log): gestartet. Err: Text für das Fenster.
+fn starten(handle: &AppHandle, port: u16, instanz: &str) -> Result<PathBuf, String> {
     if port_belegt(port) {
         return Err(format!(
-            "Port {port} ist von einem anderen Programm belegt.\n\
-             Anderen Port wählen: Umgebungsvariable KAITIX_DESKTOP_PORT, z. B. 8795."
+            "Port {port} ist belegt.\n\
+             Ist KAiTix schon offen, das vorhandene Fenster verwenden. Läuft noch ein alter \
+             KAiTix-Server, ihn beenden (Windows: Task-Manager, „kaitix-server“).\n\
+             Sonst einen anderen Port wählen: Umgebungsvariable KAITIX_DESKTOP_PORT, z. B. 8795."
         ));
     }
     let daten = daten_ordner(handle)?;
@@ -136,24 +170,21 @@ fn starten(handle: &AppHandle, port: u16) -> Result<Option<PathBuf>, String> {
     let programm = server_programm(handle)?;
     let version = handle.package_info().version.to_string();
 
-    let kind = server_starten(&programm, port, &daten, &log, &version)
+    let kind = server_starten(&programm, port, &daten, &log, &version, instanz)
         .map_err(|err| format!("Server startet nicht ({}): {err}", programm.display()))?;
     *handle
         .state::<Server>()
         .0
         .lock()
         .map_err(|_| "Sperre defekt")? = Some(kind);
-    Ok(Some(log))
+    Ok(log)
 }
 
-/// Warten, bis der gestartete Server antwortet.
-fn warten(handle: &AppHandle, port: u16, log: Option<PathBuf>) -> Result<(), String> {
-    let Some(log) = log else {
-        return Ok(());
-    };
+/// Warten, bis der eigene Server (mit dieser Kennung) antwortet.
+fn warten(handle: &AppHandle, port: u16, log: &Path, instanz: &str) -> Result<(), String> {
     let ende = Instant::now() + START_WARTEN;
     while Instant::now() < ende {
-        if kaitix_antwortet(port) {
+        if eigener_server_antwortet(port, instanz) {
             return Ok(());
         }
         if let Some(status) = server_beendet(handle) {
@@ -206,6 +237,7 @@ fn server_starten(
     daten: &Path,
     log: &Path,
     version: &str,
+    instanz: &str,
 ) -> std::io::Result<Child> {
     let ausgabe = OpenOptions::new().create(true).append(true).open(log)?;
     let fehler: File = ausgabe.try_clone()?;
@@ -217,6 +249,8 @@ fn server_starten(
         .arg(daten)
         .arg("--version")
         .arg(version)
+        .arg("--instanz")
+        .arg(instanz)
         .stdin(Stdio::null())
         .stdout(ausgabe)
         .stderr(fehler);
@@ -273,8 +307,8 @@ fn port_belegt(port: u16) -> bool {
     TcpStream::connect_timeout(&adresse(port), Duration::from_millis(300)).is_ok()
 }
 
-/// Antwortet auf dem Port ein KAiTix (GET /api/v1/desktop/info)?
-fn kaitix_antwortet(port: u16) -> bool {
+/// Antwortet auf dem Port der eigene Server (GET /api/v1/desktop/info mit der Kennung)?
+fn eigener_server_antwortet(port: u16, instanz: &str) -> bool {
     let Ok(mut verbindung) = TcpStream::connect_timeout(&adresse(port), Duration::from_millis(300))
     else {
         return false;
@@ -288,7 +322,7 @@ fn kaitix_antwortet(port: u16) -> bool {
     }
     let mut antwort = String::new();
     let _ = verbindung.read_to_string(&mut antwort);
-    antwort.starts_with("HTTP/1.1 200") && antwort.contains("\"desktop\":true")
+    antwort.starts_with("HTTP/1.1 200") && antwort.contains(&format!("\"instanz\":\"{instanz}\""))
 }
 
 // --- Fenster und System -----------------------------------------------------------

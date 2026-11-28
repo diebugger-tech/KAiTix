@@ -30,12 +30,13 @@ def test_umgebung_fuer_das_paket(kaitix_server, monkeypatch, tmp_path):
     umgebung = {"KAITIX_DESKTOP_REPO": "/irgendwo", "PATH": "/bin"}
     monkeypatch.setattr(os, "environ", umgebung)
 
-    kaitix_server.umgebung_setzen(tmp_path, 8790, "1.2.3")
+    kaitix_server.umgebung_setzen(tmp_path, 8790, "1.2.3", "kennung-1")
 
     assert umgebung["DATABASE_URL"] == f"sqlite+aiosqlite:///{tmp_path / 'kaitix.db'}"
     assert umgebung["ALLOWED_ORIGINS"] == "http://127.0.0.1:8790,http://localhost:8790"
     assert umgebung["KAITIX_DESKTOP_VERSION"] == "1.2.3"
     assert umgebung["KAITIX_DATEIEN_DIR"] == str(tmp_path)
+    assert umgebung["KAITIX_DESKTOP_INSTANZ"] == "kennung-1"
     assert "KAITIX_DESKTOP_REPO" not in umgebung  # kein git-Update im Paket
 
 
