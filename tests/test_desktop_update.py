@@ -139,6 +139,7 @@ def test_fehlgeschlagener_neubau_wird_gemeldet(repos):
 # === Router ===================================================================
 async def test_ohne_desktop_modus_404(client: AsyncClient, monkeypatch):
     monkeypatch.delenv(desktop_router.REPO_ENV, raising=False)
+    monkeypatch.delenv(desktop_router.VERSION_ENV, raising=False)
 
     assert (await client.get(f"{API}/info")).status_code == 404
     antwort = await client.post(f"{API}/update/pruefen", headers=UPDATE)
@@ -180,6 +181,7 @@ async def test_info_und_update_ueber_die_api(client: AsyncClient, monkeypatch, r
     nochmal = await client.post(f"{API}/update/ausfuehren", headers=UPDATE)
 
     assert info["desktop"] is True
+    assert info["modus"] == "git"
     assert info["branch"] == "main"
     assert stand["hinter"] == 1
     assert ergebnis.status_code == 200, ergebnis.text
@@ -207,4 +209,49 @@ def test_desktop_app_nimmt_nur_lokale_hosts_an(monkeypatch, tmp_path):
         assert lokal.json()["commit"] is None  # kein Git-Checkout
     finally:
         monkeypatch.delenv(desktop_router.REPO_ENV)
+        importlib.reload(app.main)
+
+
+# === Installiertes Paket =====================================================
+async def test_paket_meldet_version_und_hat_kein_git_update(
+    client: AsyncClient, monkeypatch
+):
+    monkeypatch.delenv(desktop_router.REPO_ENV, raising=False)
+    monkeypatch.setenv(desktop_router.VERSION_ENV, "0.2.0")
+
+    info = (await client.get(f"{API}/info")).json()
+    pruefen = await client.post(f"{API}/update/pruefen", headers=UPDATE)
+    ausfuehren = await client.post(f"{API}/update/ausfuehren", headers=UPDATE)
+
+    assert info == {
+        "desktop": True,
+        "modus": "paket",
+        "version": "0.2.0",
+        "branch": None,
+        "commit": None,
+        "datum": None,
+    }
+    assert pruefen.status_code == 404
+    assert ausfuehren.status_code == 404
+
+
+def test_paket_nimmt_nur_lokale_hosts_an(monkeypatch):
+    import importlib
+
+    from fastapi.testclient import TestClient
+
+    import app.main
+
+    monkeypatch.delenv(desktop_router.REPO_ENV, raising=False)
+    monkeypatch.setenv(desktop_router.VERSION_ENV, "0.2.0")
+    try:
+        client = TestClient(importlib.reload(app.main).app)
+        fremd = client.get(
+            "/api/v1/desktop/info", headers={"Host": "evil.example:8790"}
+        )
+        lokal = client.get("/api/v1/desktop/info", headers={"Host": "localhost:8790"})
+        assert fremd.status_code == 400
+        assert lokal.json()["version"] == "0.2.0"
+    finally:
+        monkeypatch.delenv(desktop_router.VERSION_ENV)
         importlib.reload(app.main)

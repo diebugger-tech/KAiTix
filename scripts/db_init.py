@@ -25,8 +25,8 @@ import app.models  # noqa: F401  registriert ALLE Tabellen in Base.metadata
 ALEMBIC_INI = str(Path(__file__).resolve().parents[1] / "alembic.ini")
 
 
-def _alembic_cfg() -> Config:
-    return Config(ALEMBIC_INI)
+def _alembic_cfg(alembic_ini: str = ALEMBIC_INI) -> Config:
+    return Config(alembic_ini)
 
 
 async def _probe() -> tuple[bool, bool]:
@@ -40,18 +40,18 @@ async def _probe() -> tuple[bool, bool]:
         return await conn.run_sync(_check)
 
 
-async def main() -> None:
+async def main(alembic_ini: str = ALEMBIC_INI) -> None:
     has_alembic, has_core = await _probe()
 
     if not has_alembic and not has_core:
         print(">>> Frische DB erkannt — erstelle Schema aus Modellen (create_all)...")
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
-        command.stamp(_alembic_cfg(), "head")
+        command.stamp(_alembic_cfg(alembic_ini), "head")
         print(">>> Schema erstellt und auf 'head' gestampt.")
     else:
         print(">>> Bestehende DB — wende Migrationen auf 'head' an...")
-        command.upgrade(_alembic_cfg(), "head")
+        command.upgrade(_alembic_cfg(alembic_ini), "head")
         print(">>> Migrationen auf 'head' angewendet.")
 
     await engine.dispose()

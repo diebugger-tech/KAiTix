@@ -1,9 +1,16 @@
 """Desktop-App: Version und „Nach Updates suchen“.
 
-Aktiv nur, wenn der Launcher (desktop/kaitix_desktop.py) KAITIX_DESKTOP_REPO setzt;
-sonst antworten alle Endpunkte 404 (Container, Entwicklung). Die Update-Aktionen
-nehmen nur Anfragen von 127.0.0.1 an, mit dem Header X-KAiTix-Update und, falls
-vorhanden, einer lokalen Origin.
+Zwei Arten der Desktop-App:
+
+- Git-Checkout (desktop/kaitix_desktop.py setzt KAITIX_DESKTOP_REPO): Updates per
+  git pull über /update/pruefen und /update/ausfuehren.
+- Installiertes Paket (.deb, AppImage, Windows-Installer; desktop/kaitix_server.py
+  setzt KAITIX_DESKTOP_VERSION): /info liefert nur die Version, nach Updates sucht
+  die Oberfläche selbst bei GitHub-Releases.
+
+Ohne beide Variablen antworten alle Endpunkte 404 (Container, Entwicklung). Die
+Update-Aktionen nehmen nur Anfragen von 127.0.0.1 an, mit dem Header X-KAiTix-Update
+und, falls vorhanden, einer lokalen Origin.
 """
 
 import asyncio
@@ -23,6 +30,7 @@ from app.domains.desktop.updater import Updater, UpdateFehler
 router = APIRouter()
 
 REPO_ENV = "KAITIX_DESKTOP_REPO"
+VERSION_ENV = "KAITIX_DESKTOP_VERSION"
 NEUSTART_ENV = "KAITIX_DESKTOP_NEUSTART"
 UPDATE_HEADER = "x-kaitix-update"
 NEUSTART_VERZOEGERUNG = 1.5  # Sekunden, damit die Antwort noch ankommt
@@ -82,13 +90,23 @@ def neustart_anfordern() -> bool:
 
 @router.get("/info")
 async def info() -> dict[str, Any]:
-    """Version der Desktop-Installation (Branch, Commit, Datum)."""
+    """Art und Version der Desktop-App: Paket (Version) oder Git-Checkout (Commit)."""
+    paket_version = os.environ.get(VERSION_ENV)
+    if paket_version:
+        return {
+            "desktop": True,
+            "modus": "paket",
+            "version": paket_version,
+            "branch": None,
+            "commit": None,
+            "datum": None,
+        }
     repo = _repo()
     try:
         version = await asyncio.to_thread(Updater(repo).version)
     except UpdateFehler:
         version = {"branch": None, "commit": None, "datum": None}
-    return {"desktop": True, **version}
+    return {"desktop": True, "modus": "git", "version": None, **version}
 
 
 @router.post("/update/pruefen", response_model=UpdateStandOut)

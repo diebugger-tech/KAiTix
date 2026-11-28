@@ -16,7 +16,10 @@ _hardware_lock = threading.Lock()
 
 router = APIRouter()
 
-DATA_DIR = os.path.normpath(
+# KAITIX_DATEIEN_DIR: beschreibbarer Ordner für JSON-Dateien. Das installierte
+# Desktop-Paket setzt ihn auf den Datenordner, weil der Programmordner dort
+# schreibgeschützt ist. Sonst wie bisher data/ im Checkout.
+DATA_DIR = os.environ.get("KAITIX_DATEIEN_DIR") or os.path.normpath(
     os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "data")
 )
 HARDWARE_FILE = os.path.join(DATA_DIR, "hardware_types.json")

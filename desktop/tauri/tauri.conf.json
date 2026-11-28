@@ -1,0 +1,39 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "KAiTix",
+  "version": "0.1.0",
+  "identifier": "io.github.diebugger-tech.kaitix",
+  "build": {
+    "frontendDist": "static"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["deb", "appimage", "nsis"],
+    "category": "Utility",
+    "shortDescription": "Serverraum planen, simulieren und dokumentieren",
+    "longDescription": "KAiTix: Racks, Geräte, Kabel, PDU-Belegung und USV-Dimensionierung dokumentieren, Ausfälle simulieren und Serverraum-Umbauten begleiten. Läuft lokal, ohne Server im Netz.",
+    "copyright": "AGPL-3.0",
+    "homepage": "https://github.com/diebugger-tech/KAiTix",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "../pakete/dist/kaitix-server": "kaitix-server"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["German", "English"]
+      }
+    }
+  }
+}

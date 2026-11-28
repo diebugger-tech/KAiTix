@@ -1,0 +1,31 @@
+# KAiTix als Desktop-App für Linux und Windows (Tauri 2), Muster: GoTV desktop/tauri.
+# Die App startet den mit PyInstaller gepackten Server (desktop/pakete) und öffnet ein
+# Fenster darauf. Bauen und Releases: desktop/tauri/README.md.
+[package]
+name = "kaitix-desktop"
+# Die veröffentlichte Version kommt aus tauri.conf.json (in der CI aus dem Tag gesetzt).
+version = "0.1.0"
+description = "KAiTix - Plan. Simulate. Document."
+edition = "2021"
+license = "AGPL-3.0-only"
+repository = "https://github.com/diebugger-tech/KAiTix"
+
+[[bin]]
+name = "kaitix"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

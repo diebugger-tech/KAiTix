@@ -67,13 +67,13 @@ def db_revision(db: Path) -> str | None:
     return zeile[0] if zeile else None
 
 
-def code_revision() -> str | None:
-    """Neueste Migration im Checkout (alembic head)."""
+def code_revision(wurzel: Path = REPO) -> str | None:
+    """Neueste Migration im Checkout bzw. im Paket (alembic head)."""
     from alembic.config import Config
     from alembic.script import ScriptDirectory
 
-    config = Config(str(REPO / "alembic.ini"))
-    config.set_main_option("script_location", str(REPO / "alembic"))
+    config = Config(str(wurzel / "alembic.ini"))
+    config.set_main_option("script_location", str(wurzel / "alembic"))
     return ScriptDirectory.from_config(config).get_current_head()
 
 

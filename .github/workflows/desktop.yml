@@ -1,0 +1,265 @@
+name: Desktop-Apps
+
+# KAiTix als Desktop-App (Tauri 2 + PyInstaller-Server) für Linux und Windows,
+# veröffentlicht als GitHub Release „KAiTix Desktop <version>“. Muster: GoTV.
+# Details: desktop/tauri/README.md.
+#
+# Start eines Releases: Tag desktop-vX.Y.Z pushen (Version aus dem Tag), oder den
+# Workflow von Hand mit einer Version starten - der Tag desktop-v<version> entsteht
+# dann beim Veröffentlichen auf dem gewählten Commit.
+# Pull Requests, die desktop/ oder diesen Workflow ändern, bauen nur (Artefakte am
+# Lauf, kein Release).
+#
+# Ablauf: „release“ legt das Release als Entwurf an, die Builds laden hinein,
+# „publish“ veröffentlicht es erst, wenn beide Builds geklappt haben.
+#
+# Neben den Installern mit Version im Namen bekommt jedes Release Kopien mit festen
+# Namen, damit App und README auf
+# https://github.com/diebugger-tech/KAiTix/releases/latest/download/<Name> verweisen.
+
+on:
+  push:
+    tags:
+      - "desktop-v*"
+  pull_request:
+    paths:
+      - "desktop/**"
+      - ".github/workflows/desktop.yml"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, z. B. 0.1.0 (nur Zahlen X.Y.Z)"
+        required: true
+
+# Nur lesen; Schreibrechte nur für die Jobs, die das Release anlegen und füllen.
+# Actions von Dritten sind auf Commit-SHAs festgelegt.
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.event_name == 'pull_request' && github.ref || 'release' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  release:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release_id: ${{ steps.create.outputs.release_id }}
+    steps:
+      - name: Version
+        id: version
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            VERSION="$INPUT_VERSION"
+          else
+            VERSION="${GITHUB_REF_NAME#desktop-v}"
+          fi
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "Version '$VERSION' ist nicht X.Y.Z" >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Release-Entwurf anlegen
+        id: create
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: desktop-v${{ steps.version.outputs.version }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          # Ein vorhandenes Release zu diesem Tag (auch ein Entwurf aus einem früheren
+          # Lauf) wird weiterverwendet; die Liste hinkt kurz hinterher, daher mehrfach.
+          find_id() {
+            gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+              --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -n 1
+          }
+          ID=$(find_id)
+          if [ -z "$ID" ]; then
+            NOTES="KAiTix als Desktop-App für Linux und Windows. Läuft lokal, ohne Server im Netz.
+
+          Installation und Hinweise (die Installer sind nicht signiert):
+          https://github.com/diebugger-tech/KAiTix/blob/main/desktop/tauri/README.md"
+            ID=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
+              -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" \
+              -f name="KAiTix Desktop $VERSION" -f body="$NOTES" \
+              -F draft=true -F prerelease=false --jq .id)
+          fi
+          for attempt in 1 2 3 4 5; do
+            [ -n "$ID" ] && break
+            sleep 5
+            ID=$(find_id)
+          done
+          test -n "$ID"
+          echo "release_id=$ID" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: release
+    # Auch ohne Release-Job (Pull Request) bauen.
+    if: always() && (needs.release.result == 'success' || needs.release.result == 'skipped')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+          - os: ubuntu-22.04
+            name: linux
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.release.outputs.version }}
+      RELEASE: ${{ needs.release.result == 'success' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Version setzen
+        if: env.RELEASE == 'true'
+        run: |
+          node -e '
+            const fs = require("fs");
+            const file = "desktop/tauri/tauri.conf.json";
+            const conf = JSON.parse(fs.readFileSync(file, "utf8"));
+            conf.version = process.argv[1];
+            fs.writeFileSync(file, JSON.stringify(conf, null, 2) + "\n");
+          ' "$VERSION"
+
+      - name: Linux-Systempakete (Tauri 2)
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+            librsvg2-dev patchelf libssl-dev libxdo-dev build-essential file
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Oberfläche bauen
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Server bauen (PyInstaller)
+        run: sh desktop/pakete/server-bauen.sh python
+
+      # Startet der gepackte Server, legt er die Datenbank an und meldet er seine Version?
+      - name: Server-Rauchtest
+        run: |
+          set -euo pipefail
+          if [ -f desktop/pakete/dist/kaitix-server/kaitix-server.exe ]; then
+            SERVER=desktop/pakete/dist/kaitix-server/kaitix-server.exe
+          else
+            SERVER=desktop/pakete/dist/kaitix-server/kaitix-server
+          fi
+          DATEN="$RUNNER_TEMP/kaitix-daten"
+          "$SERVER" --port 8799 --daten "$DATEN" --version 9.9.9 > "$RUNNER_TEMP/server.log" 2>&1 &
+          PID=$!
+          for i in $(seq 1 120); do
+            if curl -sf http://127.0.0.1:8799/api/v1/desktop/info > info.json; then break; fi
+            sleep 1
+          done
+          kill "$PID" || true
+          cat "$RUNNER_TEMP/server.log"
+          grep -q '"version":"9.9.9"' info.json
+          test -f "$DATEN/kaitix.db"
+
+      - name: Rust
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable (2026-11-15)
+        with:
+          toolchain: stable
+
+      - name: Rust-Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: desktop/tauri -> target
+
+      - name: Installer bauen und hochladen
+        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: desktop/tauri
+          tauriScript: npx --yes @tauri-apps/cli@2.12.6
+          releaseId: ${{ needs.release.outputs.release_id }}
+
+      # Ohne Ausführrecht startet der Server im .deb/AppImage nicht.
+      - name: Linux-Paket prüfen
+        if: matrix.name == 'linux'
+        run: |
+          set -euo pipefail
+          DEB=$(ls desktop/tauri/target/release/bundle/deb/*.deb | head -n 1)
+          dpkg-deb -c "$DEB" | grep -E 'kaitix-server/kaitix-server$'
+          dpkg-deb -c "$DEB" | grep -E '^-rwx.*kaitix-server/kaitix-server$'
+
+      - name: Installer sammeln
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          mkdir -p fertig
+          BUNDLE=desktop/tauri/target/release/bundle
+          case "${{ matrix.name }}" in
+            windows)
+              for f in "$BUNDLE"/nsis/*-setup.exe; do cp "$f" fertig/KAiTix-windows-x64-setup.exe; done
+              ;;
+            linux)
+              for f in "$BUNDLE"/appimage/*.AppImage; do cp "$f" fertig/KAiTix-linux-x86_64.AppImage; done
+              for f in "$BUNDLE"/deb/*.deb; do cp "$f" fertig/KAiTix-linux-amd64.deb; done
+              ;;
+          esac
+          ls -l fertig
+          if [ -z "$(ls fertig)" ]; then
+            echo "Keine Installer gefunden" >&2
+            exit 1
+          fi
+
+      # Feste Namen für https://github.com/diebugger-tech/KAiTix/releases/latest/download/...
+      - name: Installer mit festen Namen ins Release
+        if: env.RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: desktop-v${{ needs.release.outputs.version }}
+        run: gh release upload "$TAG" fertig/* --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Installer als Artefakt (Pull Request)
+        if: env.RELEASE != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaitix-${{ matrix.name }}
+          path: fertig/
+          retention-days: 7
+
+  publish:
+    needs: [release, build]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Release veröffentlichen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: desktop-v${{ needs.release.outputs.version }}
+        run: |
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --draft=false --prerelease=false --latest

@@ -1,9 +1,14 @@
 // Desktop-App (/api/v1/desktop): Version und „Nach Updates suchen“.
 // Außerhalb der Desktop-App antwortet das Backend 404; dann zeigt die Oberfläche nichts.
+// modus "git": Git-Checkout, Update per git pull (Endpunkte hier).
+// modus "paket": installiertes Paket, Update-Prüfung gegen GitHub ($lib/desktopRelease).
 import { request } from '$lib/api';
 
 export interface DesktopInfo {
   desktop: boolean;
+  modus: 'git' | 'paket';
+  /** Nur im Paket: installierte Version, z. B. "0.1.0". */
+  version: string | null;
   branch: string | null;
   commit: string | null;
   datum: string | null;

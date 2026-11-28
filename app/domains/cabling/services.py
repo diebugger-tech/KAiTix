@@ -26,8 +26,11 @@ from app.domains.cabling.straenge import (
 )
 from dataclasses import dataclass
 
+# KAITIX_DATEIEN_DIR: siehe app/domains/hardware/routers/hardware.py (Desktop-Paket).
 _COLOR_RULES_PATH = os.path.join(
-    os.path.dirname(__file__), "..", "..", "data", "cable_color_rules.json"
+    os.environ.get("KAITIX_DATEIEN_DIR")
+    or os.path.join(os.path.dirname(__file__), "..", "..", "data"),
+    "cable_color_rules.json",
 )
 
 
