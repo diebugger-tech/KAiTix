@@ -331,7 +331,8 @@ Download: [Releases](https://github.com/diebugger-tech/KAiTix/releases/latest), 
    Informationen → Trotzdem ausführen** (der Installer ist nicht signiert).
 3. Installieren. Es sind keine Administratorrechte nötig, KAiTix wird nur für den
    eigenen Benutzer installiert.
-4. **KAiTix** im Startmenü öffnen.
+4. Auf der letzten Seite ist **Desktop-Verknüpfung erstellen** angehakt: KAiTix liegt
+   dann mit Icon auf dem Desktop und im Startmenü.
 
 Daten: `%APPDATA%\kaitix\` (Datenbank `kaitix.db`, Sicherungen, `server.log`).
 
@@ -351,6 +352,11 @@ chmod +x KAiTix-linux-x86_64.AppImage
 ```
 
 Daten unter Linux: `~/.local/share/kaitix/`.
+
+Beim ersten Start legt KAiTix unter Linux einmal eine Verknüpfung mit Icon auf den
+Schreibtisch (`~/Schreibtisch/KAiTix.desktop`). Wer sie löscht, bekommt sie nicht wieder.
+Zeigt Ubuntu Icons auf dem Schreibtisch nicht an: KAiTix im App-Menü starten,
+Rechtsklick auf das Dock-Icon, **An Dash anheften**.
 
 #### Was beim ersten Start passiert
 

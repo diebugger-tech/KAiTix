@@ -46,6 +46,10 @@ Deinstallieren lässt die Daten stehen.
 
 ## Bedienung
 
+- Desktop-Icon: Windows über das Häkchen **Desktop-Verknüpfung erstellen** am Ende des
+  Installers (standardmäßig an). Linux: beim ersten Start einmal `KAiTix.desktop` auf
+  den Schreibtisch (Icon `kaitix.png` im Datenordner, unter GNOME als vertrauenswürdig
+  markiert). Gelöscht bleibt gelöscht (Markierung `desktop-verknuepfung` im Datenordner).
 - Exporte (PDF, Excel, CSV) landen im Download-Ordner und öffnen sich danach.
 - Links nach außen öffnet der System-Browser.
 - Schließen beendet auch den Server.

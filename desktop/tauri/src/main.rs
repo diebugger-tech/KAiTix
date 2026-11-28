@@ -11,6 +11,8 @@
 //!   Schemata gar nicht. Downloads nur von KAiTix selbst; sie landen im Download-Ordner,
 //!   Export-Dateitypen (PDF, Excel, CSV …) werden danach geöffnet.
 //! - Beim Beenden der App endet auch der Server.
+//! - Linux: beim ersten Start einmal eine Verknüpfung auf den Schreibtisch (Windows: das
+//!   Häkchen „Desktop-Verknüpfung“ im Installer). Gelöscht bleibt gelöscht.
 
 // Kein Konsolenfenster unter Windows im Release-Build.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -48,6 +50,10 @@ fn main() {
             let port = port();
             let basis: Url = format!("http://127.0.0.1:{port}/").parse()?;
             let fenster = fenster_bauen(app.handle(), basis.clone())?;
+            #[cfg(target_os = "linux")]
+            if let Ok(daten) = daten_ordner(app.handle()) {
+                desktop_verknuepfung(app.handle(), &daten);
+            }
             // Starten im Haupt-Thread: unter Linux endet der Server mit dem Thread, der
             // ihn gestartet hat (PR_SET_PDEATHSIG), also mit der App. Warten im Hintergrund.
             let instanz = kennung();
@@ -326,6 +332,57 @@ fn eigener_server_antwortet(port: u16, instanz: &str) -> bool {
 }
 
 // --- Fenster und System -----------------------------------------------------------
+
+/// Linux: einmalig KAiTix.desktop auf den Schreibtisch legen. Die Markierungsdatei im
+/// Datenordner sorgt dafür, dass eine gelöschte Verknüpfung nicht wiederkommt.
+#[cfg(target_os = "linux")]
+fn desktop_verknuepfung(handle: &AppHandle, daten: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+
+    let markierung = daten.join("desktop-verknuepfung");
+    if markierung.exists() {
+        return;
+    }
+    let Ok(schreibtisch) = handle.path().desktop_dir() else {
+        return;
+    };
+    if !schreibtisch.is_dir() {
+        return;
+    }
+    // AppImage: der Pfad der .AppImage-Datei; .deb: /usr/bin/kaitix.
+    let programm = std::env::var_os("APPIMAGE")
+        .map(PathBuf::from)
+        .or_else(|| std::env::current_exe().ok());
+    let Some(programm) = programm else {
+        return;
+    };
+    let icon = daten.join("kaitix.png");
+    if fs::write(&icon, include_bytes!("../icons/128x128@2x.png")).is_err() {
+        return;
+    }
+    let ziel = schreibtisch.join("KAiTix.desktop");
+    let inhalt = format!(
+        "[Desktop Entry]\nType=Application\nName=KAiTix\n\
+         Comment=Serverraum planen, simulieren und dokumentieren\n\
+         Exec=\"{}\"\nIcon={}\nTerminal=false\nCategories=Utility;\n",
+        programm.display(),
+        icon.display()
+    );
+    if fs::write(&ziel, inhalt).is_ok() {
+        let _ = fs::set_permissions(&ziel, fs::Permissions::from_mode(0o755));
+        // GNOME (Ubuntu): startbar erst als „vertrauenswürdig“; fehlt gio, bleibt der
+        // Rechtsklick „Start erlauben“.
+        let _ = Command::new("gio")
+            .arg("set")
+            .arg(&ziel)
+            .args(["metadata::trusted", "true"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+    let _ = fs::write(&markierung, "");
+}
 
 fn fehler_zeigen(fenster: &WebviewWindow, meldung: &str) {
     eprintln!("KAiTix: {meldung}");
