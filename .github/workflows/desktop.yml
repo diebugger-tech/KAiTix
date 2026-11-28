@@ -194,6 +194,18 @@ jobs:
         with:
           workspaces: desktop/tauri -> target
 
+      # AppImage: linuxdeploy löst die Abhängigkeiten jeder mitgelieferten Bibliothek auf.
+      # Pakete wie Pillow bringen eigene Bibliotheken in <paket>.libs/ mit; diese Ordner
+      # (und _internal mit libpython) müssen dafür im Suchpfad stehen.
+      - name: Linux-Suchpfad für mitgelieferte Bibliotheken
+        if: matrix.name == 'linux'
+        run: |
+          INTERN="$GITHUB_WORKSPACE/desktop/pakete/dist/kaitix-server/_internal"
+          PFADE="$INTERN"
+          for ordner in $(find "$INTERN" -type d -name '*.libs'); do PFADE="$PFADE:$ordner"; done
+          echo "LD_LIBRARY_PATH=$PFADE${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+          echo "$PFADE"
+
       - name: Installer bauen und hochladen
         uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
         env:
