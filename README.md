@@ -9,7 +9,7 @@
 [![Svelte 5](https://img.shields.io/badge/Svelte-5.0-ff3e00.svg)](https://svelte.dev/)
 [![SQLite](https://img.shields.io/badge/SQLite-3-blue.svg)](https://sqlite.org/)
 
-KAiTix ist ein hochspezialisiertes Planungs-, Simulations- und Dokumentationswerkzeug für MSP-Techniker und IT-Teams. Es dient als Single Source of Truth für die visuelle Darstellung von Racks, PDU-Steckdosenbelegungen, Kabelverbindungen und USV-Dimensionierungen sowie für die Simulation von Ausfallszenarien (Blast Radius).
+KAiTix ist ein hochspezialisiertes Planungs-, Simulations- und Dokumentationswerkzeug für MSP-Techniker und IT-Teams. Es dient als Single Source of Truth für die visuelle Darstellung von Racks, PDU-Steckdosenbelegungen, Kabelverbindungen und USV-Dimensionierungen sowie für die Simulation von Ausfallszenarien (Blast Radius). Bei einem **Serverraum-Umbau** führt KAiTix durch Abklemmen und Wiederanklemmen jedes Kabelendes, mit Protokoll und Druckliste.
 
 > [!NOTE]
 > **Plan. Simulate. Document.**  
@@ -18,6 +18,13 @@ KAiTix ist ein hochspezialisiertes Planungs-, Simulations- und Dokumentationswer
 ---
 
 ## Schnellstart
+
+**Als Desktop-App (Windows, Linux):** Installer unter
+[Releases](https://github.com/diebugger-tech/KAiTix/releases/latest) herunterladen und
+ausführen. Kein Python, kein Node, kein Container nötig. Schritte:
+[Variante D](#variante-d--desktop-app-installer-windows-linux).
+
+**Als Server im Netz (Container):**
 
 ```bash
 git clone https://github.com/diebugger-tech/KAiTix.git
@@ -130,8 +137,9 @@ KAiTix folgt einem bewusst einfachen und fokussierten Design. Diese Prinzipien s
 ## Tech Stack
 
 * **Backend:** FastAPI, SQLAlchemy 2.0 (Async), Alembic, SQLite (aiosqlite)
-* **Frontend:** Svelte 5, Vite, Vanilla JS (kein TypeScript), CSS, Three.js (für 3D-Visualisierung)
+* **Frontend:** Svelte 5 (Runes), SvelteKit (adapter-static), TypeScript, Tailwind, Three.js (für 3D-Visualisierung)
 * **Deployment:** Podman/Docker (Single-Image Architektur)
+* **Desktop-App:** Tauri 2 (Fenster), PyInstaller (Server ohne Python-Installation), Releases über GitHub Actions
 
 ---
 
@@ -143,6 +151,7 @@ KAiTix folgt einem bewusst einfachen und fokussierten Design. Diese Prinzipien s
 |---|---|
 | A — Container (empfohlen) | **http://localhost:8080** |
 | B — Manuelle Installation | http://localhost:5175 (API-Doku: http://localhost:8003/docs) |
+| C, D — Desktop-App | eigenes Fenster, kein Browser nötig (intern http://127.0.0.1:8790) |
 
 ### VARIANTE A — Container (Empfohlen)
 
@@ -292,11 +301,11 @@ Danach im Browser: **http://localhost:5175**
 
 ---
 
-### VARIANTE C — Desktop-App (Linux, Prototyp)
+### VARIANTE C — Desktop-App aus dem Git-Checkout (Linux, für Entwicklung)
 
-KAiTix als eigenes Fenster auf dem eigenen Rechner, ohne Container, mit Knopf
-**Nach Updates suchen** (git fetch/pull aus dem Checkout). Daten in
-`~/.local/share/kaitix/`.
+KAiTix als eigenes Fenster aus dem Checkout, mit Knopf **Nach Updates suchen**
+(git fetch/pull). Gedacht, um neue Stände zwischen eigenen Rechnern zu ziehen.
+Braucht git, Python und npm. Daten in `~/.local/share/kaitix/`.
 
 ```bash
 sh desktop/install.sh
@@ -307,10 +316,65 @@ Danach im App-Menü **KAiTix** starten. Details, Updates und Grenzen:
 
 ---
 
+### VARIANTE D — Desktop-App-Installer (Windows, Linux)
+
+KAiTix als installiertes Programm mit eigenem Fenster. Läuft nur auf dem eigenen
+Rechner (`127.0.0.1`), ohne Server im Netz. Python, Node und Git sind **nicht** nötig.
+
+Download: [Releases](https://github.com/diebugger-tech/KAiTix/releases/latest), Abschnitt
+*Assets*.
+
+#### Windows 10/11
+
+1. `KAiTix-windows-x64-setup.exe` herunterladen.
+2. Doppelklick. Erscheint „Der Computer wurde durch Windows geschützt“: **Weitere
+   Informationen → Trotzdem ausführen** (der Installer ist nicht signiert).
+3. Installieren. Es sind keine Administratorrechte nötig, KAiTix wird nur für den
+   eigenen Benutzer installiert.
+4. **KAiTix** im Startmenü öffnen.
+
+Daten: `%APPDATA%\kaitix\` (Datenbank `kaitix.db`, Sicherungen, `server.log`).
+
+#### Linux: Debian, Ubuntu, Mint
+
+```bash
+sudo apt install ./KAiTix-linux-amd64.deb
+```
+
+Danach **KAiTix** im App-Menü öffnen.
+
+#### Linux: andere Distributionen (AppImage)
+
+```bash
+chmod +x KAiTix-linux-x86_64.AppImage
+./KAiTix-linux-x86_64.AppImage
+```
+
+Daten unter Linux: `~/.local/share/kaitix/`.
+
+#### Was beim ersten Start passiert
+
+- KAiTix legt die Datenbank an und lädt Demo-Daten. Das dauert einige Sekunden.
+- Eigene Daten übernehmen: vor dem ersten Start eine vorhandene `kaitix.db` (z. B.
+  `data/kaitix.db` aus einer anderen Installation) in den Datenordner kopieren.
+  Ausstehende Migrationen laufen beim Start, vorher wird gesichert.
+
+Bedienung, Grenzen und wie Releases entstehen: [desktop/tauri/README.md](desktop/tauri/README.md).
+
+---
+
 ## Update einer bestehenden Installation
 
 Die Datenbank `data/kaitix.db` liegt **nicht** im Repository. Jeder Rechner hat seine eigene
 Datenbank und braucht nach einem Update die neuen Migrationen.
+
+**Desktop-App (Variante C und D):** Knopf **Nach Updates suchen** unten in der
+Seitenleiste.
+
+- Variante C holt die neuen Commits und baut neu.
+- Variante D fragt beim Klick GitHub nach dem neuesten Release und zeigt die Installer
+  zum Herunterladen. KAiTix schließen, Installer ausführen. Die Daten bleiben, vor
+  Migrationen sichert KAiTix die Datenbank.
 
 > [!WARNING]
 > Vor jedem Update die Datenbank sichern. Migrationen ändern das Schema; zurück geht es nur

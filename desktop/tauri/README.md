@@ -48,9 +48,12 @@ Deinstallieren lässt die Daten stehen.
 
 - Exporte (PDF, Excel, CSV) landen im Download-Ordner und öffnen sich danach.
 - Links nach außen öffnet der System-Browser.
-- Schließen beendet auch den Server. Läuft auf Port 8790 schon ein KAiTix, öffnet die
-  App nur ein Fenster darauf.
-- Anderer Port: Umgebungsvariable `KAITIX_DESKTOP_PORT`, z. B. `8795`.
+- Schließen beendet auch den Server.
+- Die App öffnet nur ihren eigenen Server. Sie gibt ihm bei jedem Start eine neue
+  Kennung mit und prüft sie. Ist Port 8790 belegt, startet sie nicht und sagt das.
+  Ein anderer Port geht über die Umgebungsvariable `KAITIX_DESKTOP_PORT`, z. B. `8795`.
+- Links nach außen öffnet nur der System-Browser, und nur `http(s)`. Downloads werden nur
+  von KAiTix selbst angenommen.
 
 ## Updates
 
@@ -118,6 +121,7 @@ Den Windows-Installer baut nur die CI.
 
 - Kein macOS.
 - Kein automatisches Update. Installiert wird von Hand.
-- Unter Windows läuft der Server weiter, wenn die App abstürzt. Der nächste Start nutzt
-  ihn weiter. Unter Linux endet er mit der App.
+- Unter Windows läuft der Server weiter, wenn die App abstürzt. Dann im Task-Manager
+  `kaitix-server` beenden, sonst meldet der nächste Start „Port belegt“. Unter Linux
+  endet er mit der App.
 - Je Rechner eine eigene Datenbank.
