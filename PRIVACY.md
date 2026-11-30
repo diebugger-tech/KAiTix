@@ -27,14 +27,16 @@ browser or app version. KAiTix sends no other data to these services.
 
 | Service | When | What |
 |---|---|---|
-| Google Fonts (`fonts.googleapis.com`, `fonts.gstatic.com`) | each time the user interface loads | downloads the fonts DM Sans, IBM Plex Mono and (on the landing pages) Share Tech Mono. Without internet KAiTix uses system fonts. |
 | GitHub (`api.github.com`) | installed desktop apps: only when you click "Nach Updates suchen" | reads the number of the latest release; never in the background |
 | GitHub (`github.com`, `git fetch`) | Linux installation from the Git checkout: only when you click "Nach Updates suchen" or "Jetzt aktualisieren" | asks for and downloads new versions of the source code |
 
 Links to GitHub (release page, installers) open in your browser. KAiTix never contacts the
 devices it documents (no SNMP, no device APIs).
 
-The privacy policies of these services apply to what they receive: Google and GitHub.
+The fonts (DM Sans, IBM Plex Mono, Share Tech Mono) ship with KAiTix; nothing is loaded from
+font services.
+
+The privacy policy of GitHub applies to what it receives.
 
 ## Questions
 

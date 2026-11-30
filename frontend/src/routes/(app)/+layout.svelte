@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '$lib/fonts.css';
   import '../layout.css';
   import { appState } from '$lib/state.svelte';
   import { api } from '$lib/api';

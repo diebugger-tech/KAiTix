@@ -9,6 +9,11 @@ Alle wesentlichen Änderungen am Projekt werden in dieser Datei dokumentiert.
   KAiTix läuft als eigenes Fenster auf 127.0.0.1 mit Daten in `~/.local/share/kaitix`.
   „Nach Updates suchen“ holt neue Commits per git und baut neu, mit Sicherung der
   Datenbank vor Migrationen. Beschreibung: `desktop/README.md`.
+- **Schriften lokal:** DM Sans, IBM Plex Mono und Share Tech Mono kommen aus Fontsource
+  (`frontend/src/lib/fonts.css`) statt von Google Fonts. KAiTix lädt zur Laufzeit nichts
+  mehr von außen und hat die Schriften auch offline.
+- **Code-Signing-Richtlinie und Datenschutzerklärung:** `CODE_SIGNING_POLICY.md` und
+  `PRIVACY.md` für den Antrag bei der SignPath Foundation.
 - **Installer für Linux und Windows:** Tauri-App mit PyInstaller-Server
   (`desktop/tauri`, `desktop/pakete`), Releases aus Tags `desktop-vX.Y.Z` über
   `.github/workflows/desktop.yml` (`.deb`, AppImage, Windows-`.exe`). „Nach Updates
