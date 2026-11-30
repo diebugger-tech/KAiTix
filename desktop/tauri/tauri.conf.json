@@ -14,11 +14,17 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["deb", "appimage", "nsis"],
+    "targets": [
+      "deb",
+      "appimage",
+      "nsis"
+    ],
     "category": "Utility",
     "shortDescription": "Serverraum planen, simulieren und dokumentieren",
-    "longDescription": "KAiTix: Racks, Geräte, Kabel, PDU-Belegung und USV-Dimensionierung dokumentieren, Ausfälle simulieren und Serverraum-Umbauten begleiten. Läuft lokal, ohne Server im Netz.",
+    "longDescription": "KAiTix: Racks, Kabel, PDU-Belegung und USV-Dimensionierung dokumentieren, Ausfall-Szenarien simulieren und Serverraum-Umbauten begleiten. Lokal auf dem eigenen Rechner, ohne Server im Netz.",
     "copyright": "AGPL-3.0",
+    "publisher": "diebugger-tech",
+    "license": "AGPL-3.0-only",
     "homepage": "https://github.com/diebugger-tech/KAiTix",
     "icon": [
       "icons/32x32.png",
@@ -32,7 +38,10 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser",
-        "languages": ["German", "English"]
+        "languages": [
+          "German",
+          "English"
+        ]
       }
     }
   }

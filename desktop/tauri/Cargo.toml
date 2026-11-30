@@ -8,6 +8,8 @@ version = "0.1.0"
 description = "KAiTix - Plan. Simulate. Document."
 edition = "2021"
 license = "AGPL-3.0-only"
+# Erscheint im .deb als „Maintainer“ (sonst „github“ aus dem Identifier).
+authors = ["diebugger-tech"]
 repository = "https://github.com/diebugger-tech/KAiTix"
 
 [[bin]]
