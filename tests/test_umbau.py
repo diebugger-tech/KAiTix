@@ -215,11 +215,17 @@ def test_regel_stromkabel_hat_keine_enden_und_liegt_nie_im_umfang():
 def test_regel_unvollstaendig_nennt_jeden_grund():
     ohne_typ = _sicht(kategorie=None, kabeltyp_name=None)
     ohne_ziel = _sicht(nach=(2, None))
+    # Fachregel 2026-11-30: freie Stränge (Strang 2, Strang 4 fehlt ganz) sind erlaubt,
+    # ein halb erfasster Strang (Gerät ohne Port) nicht.
     breakout = _sicht(
         kategorie="breakout",
         enden_b=4,
         nach=(None, None),
-        straenge=(regeln.StrangSicht(1, 11, "sfp1"), regeln.StrangSicht(2, None, None)),
+        straenge=(
+            regeln.StrangSicht(1, 11, "sfp1"),
+            regeln.StrangSicht(2, None, None),
+            regeln.StrangSicht(3, 13, None),
+        ),
     )
 
     assert regeln.unvollstaendig(ohne_typ) == ["Kabeltyp fehlt"]
@@ -232,9 +238,30 @@ def test_regel_unvollstaendig_nennt_jeden_grund():
     assert regeln.unvollstaendig(_sicht(kategorie="strom", nach=(None, None))) == []
     assert regeln.unvollstaendig(ohne_ziel) == ["Gegenstelle fehlt (Gerät oder Port)"]
     assert regeln.unvollstaendig(breakout) == [
-        "B-Enden fehlen (2 von 4 Strängen)",
-        "B-Enden fehlen (Gerät oder Port an Ende 2)",
+        "B-Ende unvollständig (Gerät oder Port an Ende 3)"
     ]
+
+
+def test_regel_breakout_mit_freien_straengen_ist_vollstaendig():
+    """Fachregel 2026-11-30: nicht aufgelegte Stränge bleiben frei, sie sind kein Ende."""
+    kabel = _sicht(
+        kategorie="breakout",
+        enden_b=4,
+        nach=(None, None),
+        straenge=(
+            regeln.StrangSicht(1, 11, "sfp1"),
+            regeln.StrangSicht(2, None, None),
+            regeln.StrangSicht(3, None, "  "),
+            regeln.StrangSicht(4, 14, "sfp4"),
+        ),
+    )
+
+    enden = regeln.enden_fuer_kabel(kabel)
+
+    assert regeln.unvollstaendig(kabel) == []
+    assert [(e.seite, e.ende_nr) for e in enden] == [("A", 1), ("B", 1), ("B", 4)]
+    assert regeln.strang_frei(regeln.StrangSicht(2, None, None))
+    assert not regeln.strang_frei(regeln.StrangSicht(3, 13, None))
 
 
 def test_regel_umfang_braucht_ein_ende_an_einem_geraet_im_umfang():
@@ -290,7 +317,8 @@ def test_regel_statuswechsel_des_umbaus():
     )
     assert wechsel("umbau", "wiederaufbau", {"abgeklemmt": 3}) is None
     assert wechsel("wiederaufbau", "abgeschlossen", {"angeklemmt": 3}) is None
-    assert wechsel("wiederaufbau", "abgeschlossen", {"abgeklemmt": 1}) is not None
+    # Fachregel 2026-11-30: Abschluss auch mit nicht wieder aufgelegten Enden.
+    assert wechsel("wiederaufbau", "abgeschlossen", {"abgeklemmt": 1}) is None
     assert wechsel("rueckbau", "wiederaufbau", {}) is not None
     assert wechsel("umbau", "rueckbau", {}) is not None
     for status in ("erfassung", "rueckbau", "umbau", "wiederaufbau", "verworfen"):
@@ -489,11 +517,12 @@ async def test_einfrieren_mit_unvollstaendigem_kabel_nennt_das_kabel(
     assert response.status_code == 409, response.text
     detail = response.json()["detail"]
     assert "KAB-OFFEN" in detail and "Gegenstelle fehlt" in detail
-    assert "KAB-BREAK" in detail and "B-Enden fehlen" in detail
+    # Fachregel 2026-11-30: freie Breakout-Stränge sperren nicht.
+    assert "KAB-BREAK" not in detail
 
     gelesen = (await client.get(f"{API}/{umbau['id']}")).json()
     assert gelesen["status"] == "erfassung"
-    assert len(gelesen["einfrier_sperren"]) == 2
+    assert len(gelesen["einfrier_sperren"]) == 1
     sperre = next(z for z in gelesen["naechste_status"] if z["ziel"] == "rueckbau")
     assert "KAB-OFFEN" in sperre["sperrgrund"]
 
@@ -686,24 +715,26 @@ async def test_rueckbau_nach_umbau_mit_gestecktem_ende_ergibt_409(
     assert all(e["sperrgrund"] for e in erlaubt.json()["enden"])
 
 
-async def test_abschluss_mit_offenem_ende_ergibt_409(
+async def test_abschluss_mit_offenem_ende_ist_erlaubt(
     client: AsyncClient, db: AsyncSession
 ):
+    """Fachregel 2026-11-30: nicht wieder aufgelegte Enden bleiben „abgeklemmt“."""
     _, umbau = await _eingefroren(client, db)
     await _bis_wiederaufbau(client, umbau)
     erstes, zweites = (ende["id"] for ende in umbau["enden"])
     assert (await _anklemmen(client, umbau["id"], erstes)).status_code == 200
 
-    offen = await _status(client, umbau["id"], "abgeschlossen")
-    assert offen.status_code == 409, offen.text
-    assert "1 Ende ist noch nicht angeklemmt" in offen.json()["detail"]
-
-    assert (await _anklemmen(client, umbau["id"], zweites)).status_code == 200
     fertig = await _status(client, umbau["id"], "abgeschlossen")
     assert fertig.status_code == 200, fertig.text
     assert fertig.json()["status"] == "abgeschlossen"
     assert fertig.json()["abgeschlossen_von"] == "andreas"
     assert fertig.json()["naechste_status"] == []
+    status = {e["id"]: e["status"] for e in fertig.json()["enden"]}
+    assert status == {erstes: "angeklemmt", zweites: "abgeklemmt"}
+    assert fertig.json()["fortschritt"]["abgeklemmt"] == 1
+    # Nach dem Abschluss lässt sich das offene Ende nicht mehr buchen.
+    spaet = await _anklemmen(client, umbau["id"], zweites)
+    assert spaet.status_code == 409, spaet.text
 
     verwerfen = await _status(client, umbau["id"], "verworfen")
     assert verwerfen.status_code == 409, verwerfen.text
@@ -993,3 +1024,37 @@ async def test_nach_dem_einfrieren_schreibt_der_umbau_nicht_in_die_kabelliste(
 
     assert fertig.status_code == 200, fertig.text
     assert schreibzugriffe == []
+
+
+async def test_breakout_mit_freien_straengen_wird_eingefroren(
+    client: AsyncClient, db: AsyncSession
+):
+    """Fachregel 2026-11-30: nur belegte Stränge werden zu Enden."""
+    szene = await _szene(db)
+    breakout = await _kabel(
+        client,
+        szene.typen["breakout"],
+        kabel_nr="KAB-BREAK",
+        von_device_id=szene.sw1.id,
+        von_port="qsfp1",
+        straenge=[
+            {"strand_number": 1, "nach_device_id": szene.srv1.id, "nach_port": "s1"},
+            {"strand_number": 2},
+            {"strand_number": 3, "nach_device_id": szene.srv2.id, "nach_port": "s3"},
+            {"strand_number": 4},
+        ],
+    )
+    umbau = await _umbau(client, szene)
+    await _bestaetige_alle(client, umbau["id"], szene)
+
+    response = await client.post(f"{API}/{umbau['id']}/einfrieren", headers=HEADERS)
+
+    assert response.status_code == 200, response.text
+    enden = [e for e in response.json()["enden"] if e["cable_id"] == breakout["id"]]
+    assert sorted((e["seite"], e["ende_nr"]) for e in enden) == [
+        ("A", 1),
+        ("B", 1),
+        ("B", 3),
+    ]
+    a_ende = next(e for e in enden if e["seite"] == "A")
+    assert sorted(a_ende["gegenseite"]) == ["umbau-srv1:s1", "umbau-srv2:s3"]

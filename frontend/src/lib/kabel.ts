@@ -62,21 +62,25 @@ export function endenAmGeraet(cables: Cable[], deviceId: number): KabelEnde[] {
   const enden: KabelEnde[] = [];
   for (const cable of cables) {
     if (istStromKabel(cable)) continue;
-    const straenge = cable.cable_strands ?? [];
     const a: Gegenstelle = { device_id: cable.von_device_id ?? null, port: cable.von_port ?? null };
-    const b: Gegenstelle[] = straenge.length
-      ? straenge.map(s => ({ device_id: s.nach_device_id ?? null, port: s.nach_port ?? null }))
-      : [{ device_id: cable.nach_device_id ?? null, port: cable.nach_port ?? null }];
-    // Wie regeln.unvollstaendig im Backend: Nummer, Kabeltyp und alle Enden.
+    // Breakout: nur belegte Stränge sind Enden; freie (weder Gerät noch Port) sind erlaubt
+    // (regeln.strang_frei im Backend, Fachregel 2026-11-30).
+    const breakout = (cable.kabeltyp?.enden_b ?? 1) > 1;
+    const b: (Gegenstelle & { nr: number })[] = breakout
+      ? (cable.cable_strands ?? [])
+          .filter(s => s.nach_device_id || s.nach_port?.trim())
+          .map(s => ({ device_id: s.nach_device_id ?? null, port: s.nach_port ?? null, nr: s.strand_number }))
+      : [{ device_id: cable.nach_device_id ?? null, port: cable.nach_port ?? null, nr: 1 }];
+    // Wie regeln.unvollstaendig im Backend: Nummer, Kabeltyp und alle belegten Enden.
     const offen = !cable.kabel_nr?.trim() || !cable.kabeltyp || fehlt(a) || b.some(fehlt);
     if (a.device_id === deviceId) {
       enden.push({ cable, schluessel: `${cable.id}-A`, eigenerPort: a.port, gegenstellen: b, unvollstaendig: offen });
     }
-    b.forEach((ende, index) => {
+    b.forEach(ende => {
       if (ende.device_id === deviceId) {
         enden.push({
           cable,
-          schluessel: `${cable.id}-B${index + 1}`,
+          schluessel: `${cable.id}-B${ende.nr}`,
           eigenerPort: ende.port,
           gegenstellen: [a],
           unvollstaendig: offen
