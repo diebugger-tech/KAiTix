@@ -46,10 +46,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Desktop-App (desktop/kaitix_desktop.py setzt KAITIX_DESKTOP_REPO): nur Anfragen an
+# Desktop-App (desktop/kaitix_desktop.py setzt KAITIX_DESKTOP_REPO, das installierte
+# Paket desktop/kaitix_server.py setzt KAITIX_DESKTOP_VERSION): nur Anfragen an
 # 127.0.0.1/localhost annehmen. Schützt gegen DNS-Rebinding, bei dem eine fremde
 # Webseite ihren Namen auf 127.0.0.1 zeigen lässt und dann die lokale API anspricht.
-if os.environ.get("KAITIX_DESKTOP_REPO"):
+if os.environ.get("KAITIX_DESKTOP_REPO") or os.environ.get("KAITIX_DESKTOP_VERSION"):
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "[::1]"]
     )

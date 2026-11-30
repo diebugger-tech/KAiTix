@@ -1,0 +1,5 @@
+target/
+gen/
+# Lock-Datei der App einchecken (reproduzierbare Builds); die Wurzel-.gitignore
+# schließt Cargo.lock sonst aus.
+!Cargo.lock

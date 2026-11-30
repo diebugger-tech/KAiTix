@@ -1,4 +1,6 @@
 <script lang="ts">
+  import '$lib/fonts.css';
+  import '@fontsource/share-tech-mono/400.css';
   import { onMount } from 'svelte';
 
   let stats = $state({ racks: 0, devices: 0, totalPowerKw: 0.0, online: false, loading: true });
@@ -24,8 +26,6 @@
 
 <svelte:head>
   <title>KAiTix — Elektriker & E-Plan Dokumentation</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 </svelte:head>
 
 <div class="bp-root">

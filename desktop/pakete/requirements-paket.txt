@@ -1,0 +1,17 @@
+# Laufzeit-Pakete des installierten KAiTix-Servers (PyInstaller, desktop/pakete).
+# Versionen kommen aus requirements.txt:
+#   desktop/pakete/server-bauen.sh (macht aus requirements.txt die Constraints)
+# Ohne Test-, Lint- und Entwicklungswerkzeuge und ohne uvloop (gibt es nicht für Windows).
+fastapi
+uvicorn
+h11
+SQLAlchemy
+aiosqlite
+alembic
+pydantic
+python-dotenv
+python-multipart
+openpyxl
+odfpy
+reportlab
+pillow

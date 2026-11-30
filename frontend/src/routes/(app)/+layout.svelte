@@ -1,9 +1,11 @@
 <script lang="ts">
+  import '$lib/fonts.css';
   import '../layout.css';
   import { appState } from '$lib/state.svelte';
   import { api } from '$lib/api';
   import { page } from '$app/state';
   import DesktopUpdate from '$lib/components/DesktopUpdate.svelte';
+  import AppInfo from '$lib/components/AppInfo.svelte';
   import {
     LayoutDashboard,
     Zap,
@@ -134,7 +136,8 @@
 <div class="flex h-screen overflow-hidden app-root">
   <!-- Left Sidebar -->
   <aside class="w-64 border-r flex flex-col justify-between z-30" style="background: var(--color-bg2); border-color: var(--color-border);">
-    <div>
+    <!-- Logo und Menü scrollen; der Fuß (Desktop-Update, Bearbeiter) bleibt immer sichtbar -->
+    <div class="flex-1 min-h-0 overflow-y-auto">
       <!-- Brand Logo -->
       <a 
         href="/landingpage" 
@@ -227,7 +230,7 @@
     </div>
 
     <!-- Sidebar Footer -->
-    <div class="p-4 border-t border-[var(--color-border)] space-y-4">
+    <div class="shrink-0 p-4 border-t border-[var(--color-border)] space-y-4">
       <!-- Desktop-App: Version und Updates (nur in der Desktop-App sichtbar) -->
       <DesktopUpdate />
       <!-- Bearbeiter Info -->
@@ -329,6 +332,8 @@
       </div>
 
       <div class="flex items-center space-x-4">
+        <!-- Über KAiTix: Version, Updates, Fehler melden -->
+        <AppInfo />
         <!-- Theme Switcher -->
         <button 
           onclick={() => appState.toggleTheme()}

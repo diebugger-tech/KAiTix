@@ -92,8 +92,8 @@ bleiben.
 
 ## Grenzen des Prototyps
 
-- Nur Linux. Für Windows und macOS ist der nächste Schritt eine Tauri-App mit
-  eingebautem Python (PyInstaller) und Installern aus GitHub Actions, wie bei GoTV.
-- Updates kommen aus dem Git-Checkout. Es gibt keine fertigen Pakete (AppImage, deb).
+- Nur Linux. Installer für Linux und Windows ohne Git-Checkout:
+  [tauri/README.md](tauri/README.md).
+- Updates kommen aus dem Git-Checkout.
 - Je Rechner eine eigene Datenbank. Ein gemeinsamer Stand fürs Team bleibt die
   Container-Variante.

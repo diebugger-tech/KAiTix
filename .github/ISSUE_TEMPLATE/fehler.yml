@@ -1,0 +1,55 @@
+name: Fehler melden
+description: Etwas funktioniert nicht oder anders als erwartet.
+title: "Fehler: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke für die Meldung. Aus KAiTix heraus (ⓘ oben rechts → **Fehler melden**) sind
+        Version, Installation und System schon ausgefüllt.
+  - type: input
+    id: version
+    attributes:
+      label: KAiTix-Version
+      description: Steht unter ⓘ oben rechts, z. B. 0.1.0 oder ein Commit.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: installation
+    attributes:
+      label: Installation
+      description: Desktop-App (Installer), Desktop-App aus dem Git-Checkout, Container oder manuell.
+      placeholder: "Desktop-App (Installer)"
+  - type: input
+    id: system
+    attributes:
+      label: Betriebssystem
+      placeholder: "Windows 11, Ubuntu 24.04 …"
+  - type: textarea
+    id: was
+    attributes:
+      label: Was ist passiert?
+      description: Fehlermeldung wörtlich, gern mit Screenshot.
+    validations:
+      required: true
+  - type: textarea
+    id: erwartet
+    attributes:
+      label: Was hätte passieren sollen?
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Schritte zum Nachstellen
+      placeholder: |
+        1. Seite „Umbau“ öffnen
+        2. …
+  - type: textarea
+    id: log
+    attributes:
+      label: Auszug aus server.log (optional)
+      description: |
+        Desktop-App: `server.log` im Datenordner (ⓘ oben rechts zeigt ihn). Bitte vorher auf
+        Kundendaten (Namen, IP-Adressen) durchsehen.
+      render: text

@@ -9,6 +9,23 @@ Alle wesentlichen Änderungen am Projekt werden in dieser Datei dokumentiert.
   KAiTix läuft als eigenes Fenster auf 127.0.0.1 mit Daten in `~/.local/share/kaitix`.
   „Nach Updates suchen“ holt neue Commits per git und baut neu, mit Sicherung der
   Datenbank vor Migrationen. Beschreibung: `desktop/README.md`.
+- **„Über KAiTix“ (ⓘ in der Kopfzeile):** Version, Installationsart, Datenordner, „Nach
+  Updates suchen“, Fehler melden und Idee vorschlagen (GitHub-Formulare in
+  `.github/ISSUE_TEMPLATE/`, Version und System vorausgefüllt), Änderungen, Anleitung,
+  Datenschutz, Lizenz. `/desktop/info` liefert dafür Datenordner und Betriebssystem.
+- **Seitenleiste scrollt:** Der Fuß mit Update-Knopf und Bearbeiter lag bei kleineren
+  Fenstern außerhalb des sichtbaren Bereichs.
+- **Schriften lokal:** DM Sans, IBM Plex Mono und Share Tech Mono kommen aus Fontsource
+  (`frontend/src/lib/fonts.css`) statt von Google Fonts. KAiTix lädt zur Laufzeit nichts
+  mehr von außen und hat die Schriften auch offline.
+- **Code-Signing-Richtlinie und Datenschutzerklärung:** `CODE_SIGNING_POLICY.md` und
+  `PRIVACY.md` für den Antrag bei der SignPath Foundation.
+- **Installer für Linux und Windows:** Tauri-App mit PyInstaller-Server
+  (`desktop/tauri`, `desktop/pakete`), Releases aus Tags `desktop-vX.Y.Z` über
+  `.github/workflows/desktop.yml` (`.deb`, AppImage, Windows-`.exe`). „Nach Updates
+  suchen“ fragt im Paket beim Klick GitHub nach dem neuesten Release. Neu:
+  `KAITIX_DATEIEN_DIR` für Hardware-Katalog und Farbregeln. Beschreibung:
+  `desktop/tauri/README.md`.
 - **Serverraum-Umbau** (`/umbau`): Kabel je Gerät erfassen, Soll-Stand einfrieren, jedes
   Stecker-Ende abklemmen und nach dem Umbau am Soll-Port wieder anklemmen; Abweichung nur mit
   Grund, Protokoll je Buchung. Beschreibung in `docs/umbau.md`. Migration `a6f7bab2f1b2`.

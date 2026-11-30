@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '$lib/fonts.css';
   import { onMount } from 'svelte';
   import { appState } from '$lib/state.svelte';
   import { Sun, Moon } from '@lucide/svelte';
@@ -44,8 +45,6 @@
 
 <svelte:head>
   <title>KAiTix — Serverraum-Dokumentation</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 </svelte:head>
 
 <div class="landing-page-root">
