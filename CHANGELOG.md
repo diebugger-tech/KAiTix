@@ -16,6 +16,9 @@ Alle wesentlichen Änderungen am Projekt werden in dieser Datei dokumentiert.
   Kabelliste bleibt unberührt. Entfernen möglich, solange nichts abgeklemmt ist.
 - **Umbau: Druckliste.** Alle Enden nach Rack und Gerät mit Position, Soll-Port, Gegenseite,
   Länge und Abhakfeldern; nach dem Abschluss mit Ist-Port und Grund.
+- **Umbau: PDF-Export.** `GET /umbau/{id}/pdf` und Knopf „PDF“: die Umbau-Liste als Datei
+  (A4 quer) zum Verschicken per E-Mail, mit Gegenseite samt Rack und HE, Abhakfeldern und
+  „Seite x von y“.
 - **Umbau: Soll mit Position und Länge.** Das Einfrieren kopiert HE-Position des Geräts und
   Kabellänge. Migration `d4ed62bc8ae1` (auch für den Nachtrag).
 - **Ports überschreibbar:** `make dev-all BACKEND_PORT=… FRONTEND_PORT=…` für eine zweite Instanz.

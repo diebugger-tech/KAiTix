@@ -6,7 +6,7 @@ und Oberfläche fragen dieselben Funktionen, damit Anzeige und Server nie ausein
 """
 
 from dataclasses import dataclass
-from typing import Collection, Iterable, Mapping, Sequence
+from typing import Collection, Iterable, Mapping, Optional, Protocol, Sequence
 
 # --- Status -----------------------------------------------------------------
 ERFASSUNG = "erfassung"
@@ -451,3 +451,29 @@ def naechste_ziele(status: str) -> list[str]:
 
 def _enden(anzahl: int) -> str:
     return "Ende ist" if anzahl == 1 else "Enden sind"
+
+
+class KabelEnde(Protocol):
+    """Was ein Ende braucht, um sein Kabel zu finden (ORM-Zeile oder API-Ausgabe)."""
+
+    @property
+    def id(self) -> int: ...
+    @property
+    def cable_id(self) -> Optional[int]: ...
+    @property
+    def nachtrag_nr(self) -> Optional[int]: ...
+    @property
+    def kabel_nr(self) -> Optional[str]: ...
+
+
+def kabel_schluessel(ende: KabelEnde) -> str:
+    """Schlüssel, über den sich die Enden desselben Kabels finden.
+
+    Vorrang: cable_id; nachgetragene Kabel über die Nachtragsnummer; ist das Kabel
+    inzwischen gelöscht (cable_id NULL), die Kabelnummer aus der Textkopie.
+    """
+    if ende.cable_id is not None:
+        return f"id:{ende.cable_id}"
+    if ende.nachtrag_nr is not None:
+        return f"nachtrag:{ende.nachtrag_nr}"
+    return f"nr:{ende.kabel_nr}" if ende.kabel_nr else f"ende:{ende.id}"

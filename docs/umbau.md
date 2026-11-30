@@ -146,6 +146,22 @@ Anklemmen. Abweichend angeklemmte Enden zeigen Ist-Port und Grund. Gedruckt wird
 zum Zeitpunkt des Drucks: vor dem Rückbau als Arbeitsliste, nach dem Abschluss als
 Nachweis Soll gegen Ist. Komponente `UmbauDruck.svelte`.
 
+### PDF
+
+„PDF“ neben „Druckliste“ lädt dieselbe Liste als Datei herunter (A4 quer), zum
+Verschicken per E-Mail und Ausdrucken. Gibt es ab dem Einfrieren, vorher hat der Umbau
+keine Enden (409).
+
+- Gegenseite mit Rack und HE-Position: `Gerät:Port (Rack · HE)`, beim Breakout alle Stränge.
+- Abhakfelder „Ab“ und „An“: `X` = in KAiTix gebucht, leer = von Hand abhaken.
+- Spalte „Ist / Bemerkung“ für Notizen von Hand; abweichend angeklemmte Enden zeigen dort
+  Ist-Port und Grund.
+- Auf jeder Seite Umbau-Name, „Seite x von y“ und der Erzeugungszeitpunkt. Die Datei zeigt
+  den Stand beim Erzeugen; spätere Buchungen fehlen darin.
+- Sortierung nach Rack, Gerät und Port, Zahlen als Zahlen (`eth2` vor `eth10`).
+
+Code: `app/domains/umbau/pdf.py` (reine Funktion, reportlab), Endpunkt in `router.py`.
+
 ### Übergänge des Umbaus
 
 | Von | Nach | Bedingung |
@@ -179,6 +195,7 @@ Unter `/api/v1/umbau`, Benutzername aus dem Header `X-Username`.
 | `PUT /umbau/{id}/enden/{ende_id}/anklemmen` mit `{angeklemmt, ist_device_id?, ist_port?, grund?}` | Anklemmen oder zurücknehmen |
 | `POST /umbau/{id}/nachtraege` mit `{kabeltyp_id, a, b[], kabel_nr?, farbe?, laenge_m?, bemerkung?}` | Unbekanntes Kabel nachtragen, nur im Rückbau |
 | `DELETE /umbau/{id}/nachtraege/{nachtrag_nr}` | Nachtrag entfernen, solange alle seine Enden gesteckt sind |
+| `GET /umbau/{id}/pdf` | Umbau-Liste als PDF-Datei, ab dem Einfrieren |
 
 Kabel werden in der Erfassung über die vorhandenen `/cables`-Endpunkte angelegt und
 geändert. Es gibt keinen eigenen Schreibweg und keinen Sammel-Endpunkt; die
@@ -206,7 +223,8 @@ greift, wenn kein Ende des Nachtrags abgeklemmt ist; ein zweiter Aufruf antworte
   im Umbau; die Kabelliste muss von Hand nachgezogen werden. Dasselbe gilt für
   nachgetragene Kabel.
 - **Kein Offline-Betrieb.** Die Oberfläche braucht die Verbindung zum Backend. Läuft das
-  Backend im umgebauten Raum, vor dem Rückbau die Druckliste drucken.
+  Backend im umgebauten Raum, vor dem Rückbau die Druckliste drucken oder die PDF
+  herunterladen und verschicken.
 - **Keine Etiketten, kein QR-Code.**
 - **Breakouts nicht in Topologie und Trace.** Topologie, Kabelverfolgung, Simulation und
   Exporte kennen die Strang-Enden nicht.
