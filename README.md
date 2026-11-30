@@ -473,6 +473,38 @@ wechselt vorher auf `main`). Danach `make restart-all`.
 `make dev` und `make dev-all` brechen mit einer Meldung ab, wenn die Datenbank nicht auf dem
 Migrationsstand des Codes ist (überspringen mit `SKIP_DB_CHECK=1`).
 
+### Update — Variante D (Installer)
+
+KAiTix vorher schließen. Datenbank, Sicherungen und Einstellungen bleiben erhalten; stehen
+Migrationen an, sichert KAiTix die Datenbank beim nächsten Start automatisch.
+
+Ob es etwas Neues gibt: in KAiTix **ⓘ oben rechts → Nach Updates suchen**.
+
+**Linux (.deb):**
+
+```bash
+cd ~/Downloads
+wget -O KAiTix-linux-amd64.deb https://github.com/diebugger-tech/KAiTix/releases/latest/download/KAiTix-linux-amd64.deb
+sudo apt install ./KAiTix-linux-amd64.deb
+```
+
+Meldet apt „ist schon die neueste Version“, obwohl neu installiert werden soll (z. B. nach
+einer Testversion mit gleicher Nummer): `sudo apt install --reinstall ./KAiTix-linux-amd64.deb`
+
+**Linux (AppImage):** neue Datei herunterladen, die alte ersetzen, `chmod +x` wie bei der
+Installation.
+
+**Windows (PowerShell):**
+
+```powershell
+$datei = "$env:USERPROFILE\Downloads\KAiTix-windows-x64-setup.exe"
+Invoke-WebRequest https://github.com/diebugger-tech/KAiTix/releases/latest/download/KAiTix-windows-x64-setup.exe -OutFile $datei
+Start-Process $datei
+```
+
+Oder den Installer im Browser herunterladen und per Doppelklick starten. Er installiert
+über die vorhandene Version; SmartScreen fragt wie beim ersten Mal.
+
 ### Einen Feature-Branch vor dem Merge testen
 
 ```bash
