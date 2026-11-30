@@ -19,10 +19,17 @@ Releases: https://github.com/diebugger-tech/KAiTix/releases
 | Debian, Ubuntu | `KAiTix-linux-amd64.deb` | `sudo apt install ./KAiTix-linux-amd64.deb` |
 | andere Linux | `KAiTix-linux-x86_64.AppImage` | `chmod +x KAiTix-linux-x86_64.AppImage` und starten |
 
+[Code signing policy](../../CODE_SIGNING_POLICY.md) (Signatur der Windows-Dateien über die
+SignPath Foundation, Antrag noch offen) · [Privacy policy](../../PRIVACY.md)
+
 Die Installer sind **nicht signiert**:
 
 - Windows zeigt beim ersten Start „Der Computer wurde durch Windows geschützt“
   (SmartScreen). Weiter mit **Weitere Informationen → Trotzdem ausführen**.
+- Ist unter Windows 11 die **Intelligente App-Steuerung** an (Windows-Sicherheit → App- &
+  Browsersteuerung), blockiert sie unsignierte Programme ganz, auch für Administratoren.
+  Dann hilft erst die Signatur. Firmengeräte mit AppLocker/WDAC brauchen eine Freigabe
+  durch die IT.
 - Linux fragt nicht nach.
 
 ## Daten
