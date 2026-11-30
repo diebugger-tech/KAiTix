@@ -1,0 +1,26 @@
+name: Idee vorschlagen
+description: Verbesserung oder neue Funktion für KAiTix.
+title: "Idee: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        KAiTix bleibt bewusst „Plan. Simulate. Document.“: kein Login, kein Live-Monitoring,
+        keine Abfragen an Geräte (siehe README, Design-Prinzipien).
+  - type: textarea
+    id: idee
+    attributes:
+      label: Was soll KAiTix können?
+    validations:
+      required: true
+  - type: textarea
+    id: wozu
+    attributes:
+      label: Wofür brauchst du das?
+      description: Die Situation im Serverraum oder im Büro, in der es fehlt.
+  - type: input
+    id: version
+    attributes:
+      label: KAiTix-Version
+      placeholder: "0.1.0"

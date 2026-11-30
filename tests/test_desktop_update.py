@@ -224,6 +224,9 @@ async def test_paket_meldet_version_und_hat_kein_git_update(
     pruefen = await client.post(f"{API}/update/pruefen", headers=UPDATE)
     ausfuehren = await client.post(f"{API}/update/ausfuehren", headers=UPDATE)
 
+    assert info["daten"] == desktop_router.daten_ordner()
+    assert info["system"] == desktop_router.system_name()
+    del info["daten"], info["system"]
     assert info == {
         "desktop": True,
         "modus": "paket",
@@ -257,3 +260,17 @@ def test_paket_nimmt_nur_lokale_hosts_an(monkeypatch):
     finally:
         monkeypatch.delenv(desktop_router.VERSION_ENV)
         importlib.reload(app.main)
+
+
+def test_daten_ordner_aus_der_sqlite_adresse(monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        desktop_router.settings,
+        "DATABASE_URL",
+        f"sqlite+aiosqlite:///{tmp_path / 'kaitix.db'}",
+    )
+    assert desktop_router.daten_ordner() == str(tmp_path.resolve())
+
+    monkeypatch.setattr(
+        desktop_router.settings, "DATABASE_URL", "mysql+aiomysql://u:p@host/db"
+    )
+    assert desktop_router.daten_ordner() is None

@@ -5,6 +5,7 @@
   import { api } from '$lib/api';
   import { page } from '$app/state';
   import DesktopUpdate from '$lib/components/DesktopUpdate.svelte';
+  import AppInfo from '$lib/components/AppInfo.svelte';
   import {
     LayoutDashboard,
     Zap,
@@ -331,6 +332,8 @@
       </div>
 
       <div class="flex items-center space-x-4">
+        <!-- Über KAiTix: Version, Updates, Fehler melden -->
+        <AppInfo />
         <!-- Theme Switcher -->
         <button 
           onclick={() => appState.toggleTheme()}

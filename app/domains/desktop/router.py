@@ -16,6 +16,7 @@ und, falls vorhanden, einer lokalen Origin.
 import asyncio
 import ipaddress
 import os
+import platform
 import signal
 import threading
 from pathlib import Path
@@ -25,6 +26,7 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
+from app.core.config import settings
 from app.domains.desktop.updater import Updater, UpdateFehler
 
 router = APIRouter()
@@ -77,6 +79,20 @@ def _nur_lokal(request: Request) -> None:
         raise HTTPException(status_code=403, detail="Fremde Origin.")
 
 
+def daten_ordner() -> str | None:
+    """Ordner der SQLite-Datenbank (dort liegen auch Sicherungen und server.log)."""
+    url = settings.DATABASE_URL
+    for praefix in ("sqlite+aiosqlite:///", "sqlite:///"):
+        if url.startswith(praefix):
+            return str(Path(url.removeprefix(praefix)).expanduser().resolve().parent)
+    return None
+
+
+def system_name() -> str:
+    """Betriebssystem für Fehlermeldungen, z. B. „Linux 6.8.0“ oder „Windows 11“."""
+    return f"{platform.system()} {platform.release()}".strip()
+
+
 def neustart_anfordern() -> bool:
     """Markiert den Neustart für den Launcher und beendet den Server kurz darauf."""
     flagge = os.environ.get(NEUSTART_ENV)
@@ -91,10 +107,17 @@ def neustart_anfordern() -> bool:
 
 @router.get("/info")
 async def info() -> dict[str, Any]:
-    """Art und Version der Desktop-App: Paket (Version) oder Git-Checkout (Commit)."""
+    """Art und Version der Desktop-App: Paket (Version) oder Git-Checkout (Commit).
+
+    Dazu Datenordner und Betriebssystem für das Fenster „Über KAiTix“ und vorausgefüllte
+    Fehlermeldungen. Nur in der Desktop-App (sonst 404), der Server lauscht dort nur
+    auf 127.0.0.1.
+    """
+    umgebung = {"daten": daten_ordner(), "system": system_name()}
     paket_version = os.environ.get(VERSION_ENV)
     if paket_version:
         return {
+            **umgebung,
             "desktop": True,
             "modus": "paket",
             "version": paket_version,
@@ -110,7 +133,7 @@ async def info() -> dict[str, Any]:
         version = await asyncio.to_thread(Updater(repo).version)
     except UpdateFehler:
         version = {"branch": None, "commit": None, "datum": None}
-    return {"desktop": True, "modus": "git", "version": None, **version}
+    return {"desktop": True, "modus": "git", "version": None, **umgebung, **version}
 
 
 @router.post("/update/pruefen", response_model=UpdateStandOut)

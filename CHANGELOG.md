@@ -9,6 +9,12 @@ Alle wesentlichen Änderungen am Projekt werden in dieser Datei dokumentiert.
   KAiTix läuft als eigenes Fenster auf 127.0.0.1 mit Daten in `~/.local/share/kaitix`.
   „Nach Updates suchen“ holt neue Commits per git und baut neu, mit Sicherung der
   Datenbank vor Migrationen. Beschreibung: `desktop/README.md`.
+- **„Über KAiTix“ (ⓘ in der Kopfzeile):** Version, Installationsart, Datenordner, „Nach
+  Updates suchen“, Fehler melden und Idee vorschlagen (GitHub-Formulare in
+  `.github/ISSUE_TEMPLATE/`, Version und System vorausgefüllt), Änderungen, Anleitung,
+  Datenschutz, Lizenz. `/desktop/info` liefert dafür Datenordner und Betriebssystem.
+- **Seitenleiste scrollt:** Der Fuß mit Update-Knopf und Bearbeiter lag bei kleineren
+  Fenstern außerhalb des sichtbaren Bereichs.
 - **Schriften lokal:** DM Sans, IBM Plex Mono und Share Tech Mono kommen aus Fontsource
   (`frontend/src/lib/fonts.css`) statt von Google Fonts. KAiTix lädt zur Laufzeit nichts
   mehr von außen und hat die Schriften auch offline.

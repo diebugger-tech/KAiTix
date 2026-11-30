@@ -108,6 +108,9 @@ Phase. Danach im Auftrag weiterarbeiten.
   `KAITIX_DESKTOP_VERSION` (Paket-Modus) und `KAITIX_DATEIEN_DIR` (JSON-Dateien in den
   Datenordner). Releases: Tag `desktop-vX.Y.Z` → `.github/workflows/desktop.yml`.
 - In beiden Modi: `TrustedHostMiddleware` nur für 127.0.0.1/localhost (DNS-Rebinding).
+- „Über KAiTix“ (`$lib/components/AppInfo.svelte`, Links in `$lib/appInfo.ts`): Version,
+  Datenordner, Updates, GitHub-Formulare `.github/ISSUE_TEMPLATE/fehler.yml` und `idee.yml`.
+  Die Feld-IDs der Formulare werden per URL vorausgefüllt; beim Umbenennen beide Seiten ändern.
 
 ## Ports und Make
 

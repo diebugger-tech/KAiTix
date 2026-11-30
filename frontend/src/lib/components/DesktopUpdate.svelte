@@ -12,6 +12,9 @@
   import { DOWNLOADS, istNeuer, neuestesRelease, type ReleaseStand } from '$lib/desktopRelease';
   import { Download, ExternalLink, LoaderCircle, RefreshCw, X } from '@lucide/svelte';
 
+  // seitenleiste: Kasten mit Version und Knopf; knopf: nur der Knopf (Fenster „Über KAiTix“).
+  let { ansicht = 'seitenleiste' }: { ansicht?: 'seitenleiste' | 'knopf' } = $props();
+
   // Nach dem Update: so lange auf den neu startenden Server warten.
   const WARTEN_MS = 2000;
   const WARTEN_VERSUCHE = 60;
@@ -88,7 +91,12 @@
     'flex items-center justify-center gap-2 px-4 min-h-11 rounded-lg text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed';
 </script>
 
-{#if info}
+{#if info && ansicht === 'knopf'}
+  <button type="button" onclick={pruefen} class="w-full flex items-center justify-center gap-2 min-h-11 rounded-lg text-sm font-semibold text-[#5DCAA5] border border-[#1D9E75]/40 hover:bg-[#1D9E75]/10 transition">
+    <RefreshCw class="w-4 h-4" />
+    Nach Updates suchen
+  </button>
+{:else if info}
   <div class="bg-[var(--color-bg3)] border border-[var(--color-border)] rounded-lg p-3 text-xs space-y-2">
     <div class="flex items-center justify-between gap-2">
       <span class="text-[10px] text-[var(--color-text3)] uppercase tracking-wider font-mono">Desktop</span>

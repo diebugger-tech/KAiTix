@@ -68,7 +68,7 @@ Deinstallieren lässt die Daten stehen.
 
 ## Updates
 
-**Nach Updates suchen** in der Seitenleiste fragt beim Klick einmal
+**Nach Updates suchen** (ⓘ oben rechts oder unten in der Seitenleiste) fragt beim Klick einmal
 `api.github.com` nach dem neuesten Release, nie im Hintergrund. Ist eines neuer als die
 installierte Version, zeigt KAiTix die Installer zum Herunterladen.
 

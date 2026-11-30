@@ -405,6 +405,10 @@ Rechtsklick auf das Dock-Icon, **An Dash anheften**.
   `data/kaitix.db` aus einer anderen Installation) in den Datenordner kopieren.
   Ausstehende Migrationen laufen beim Start, vorher wird gesichert.
 
+**ⓘ oben rechts** („Über KAiTix“): Version, Datenordner, Nach Updates suchen, **Fehler
+melden** und **Idee vorschlagen** (GitHub-Formular mit vorausgefüllter Version), Änderungen,
+Anleitung.
+
 Bedienung, Grenzen und wie Releases entstehen: [desktop/tauri/README.md](desktop/tauri/README.md).
 
 ---
@@ -414,8 +418,8 @@ Bedienung, Grenzen und wie Releases entstehen: [desktop/tauri/README.md](desktop
 Die Datenbank `data/kaitix.db` liegt **nicht** im Repository. Jeder Rechner hat seine eigene
 Datenbank und braucht nach einem Update die neuen Migrationen.
 
-**Desktop-App (Variante C und D):** Knopf **Nach Updates suchen** unten in der
-Seitenleiste.
+**Desktop-App (Variante C und D):** **ⓘ oben rechts → Nach Updates suchen** (auch unten in
+der Seitenleiste).
 
 - Variante C holt die neuen Commits und baut neu.
 - Variante D fragt beim Klick GitHub nach dem neuesten Release und zeigt die Installer
