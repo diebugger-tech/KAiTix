@@ -127,7 +127,7 @@ def ist_strom(kabel: KabelSicht) -> bool:
 
 
 def enden_fuer_kabel(kabel: KabelSicht) -> list[EndeSoll]:
-    """Alle Enden eines Kabels: A = 1 Ende, B = 1 Ende oder je Strang ein Ende."""
+    """Alle Enden eines Kabels: A = 1 Ende, B = 1 Ende oder je belegtem Strang ein Ende."""
     if ist_strom(kabel):
         return []
     enden = [
@@ -154,7 +154,8 @@ def enden_fuer_kabel(kabel: KabelSicht) -> list[EndeSoll]:
             )
         )
         return enden
-    for strang in sorted(kabel.straenge, key=lambda s: s.strand_number):
+    belegt = (strang for strang in kabel.straenge if not strang_frei(strang))
+    for strang in sorted(belegt, key=lambda s: s.strand_number):
         enden.append(
             EndeSoll(
                 cable_id=kabel.id,
@@ -171,6 +172,15 @@ def enden_fuer_kabel(kabel: KabelSicht) -> list[EndeSoll]:
 
 def _endpunkt_fehlt(endpunkt: Endpunkt) -> bool:
     return not endpunkt[0] or not endpunkt[1]
+
+
+def strang_frei(strang: StrangSicht) -> bool:
+    """Breakout-Strang ohne Gerät und ohne Port: nicht aufgelegt, frei für später.
+
+    Fachregel (Andreas, 2026-11-30): Bei Breakouts sind oft nicht alle Stränge belegt.
+    Freie Stränge sind kein Fehler und kein Ende im Umbau.
+    """
+    return not strang.device_id and not (strang.port or "").strip()
 
 
 def unvollstaendig(kabel: KabelSicht) -> list[str]:
@@ -194,18 +204,15 @@ def unvollstaendig(kabel: KabelSicht) -> list[str]:
             gruende.append("Gegenstelle fehlt (Gerät oder Port)")
         return gruende
 
-    if len(kabel.straenge) != kabel.enden_b:
-        gruende.append(
-            f"B-Enden fehlen ({len(kabel.straenge)} von {kabel.enden_b} Strängen)"
-        )
-    offene = sorted(
+    # Freie Stränge (weder Gerät noch Port) sind erlaubt; halb erfasste nicht.
+    halb = sorted(
         strang.strand_number
         for strang in kabel.straenge
-        if _endpunkt_fehlt((strang.device_id, strang.port))
+        if not strang_frei(strang) and _endpunkt_fehlt((strang.device_id, strang.port))
     )
-    if offene:
-        nummern = ", ".join(str(nummer) for nummer in offene)
-        gruende.append(f"B-Enden fehlen (Gerät oder Port an Ende {nummern})")
+    if halb:
+        nummern = ", ".join(str(nummer) for nummer in halb)
+        gruende.append(f"B-Ende unvollständig (Gerät oder Port an Ende {nummern})")
     return gruende
 
 
@@ -426,13 +433,9 @@ def umbau_uebergang_sperrgrund(
                 f"{offen} {_enden(offen)} noch gesteckt. Der Umbau beginnt erst, "
                 "wenn alle Enden abgeklemmt sind."
             )
-    if ziel == ABGESCHLOSSEN:
-        offen = enden_je_status.get(GESTECKT, 0) + enden_je_status.get(ABGEKLEMMT, 0)
-        if offen:
-            return (
-                f"{offen} {_enden(offen)} noch nicht angeklemmt. Abschließen geht "
-                "erst, wenn kein Ende mehr gesteckt oder abgeklemmt ist."
-            )
+    # Abschließen geht auch mit offenen Enden (Fachregel, Andreas 2026-11-30): manche
+    # Kabel werden bewusst nicht wieder aufgelegt. Sie bleiben „abgeklemmt“ und stehen
+    # so im Nachweis. Ob alles läuft, prüft die Inbetriebnahme nach Runbook.
     return None
 
 

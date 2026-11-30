@@ -151,7 +151,8 @@ export interface NachtragEingabe {
   laenge_m?: number | null;
   bemerkung?: string | null;
   a: EndpunktEingabe;
-  b: EndpunktEingabe[];
+  /** Je B-Ende ein Eintrag (Breakout: Strang-Reihenfolge); null = freier Strang. */
+  b: (EndpunktEingabe | null)[];
 }
 
 /** Ports gelten als gleich ohne Rand-Leerzeichen und Groß-/Kleinschreibung (wie im Backend). */

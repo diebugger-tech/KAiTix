@@ -89,10 +89,13 @@ Alle fachlichen Regeln stehen als reine Funktionen ohne Datenbankzugriff in
   gewählten Racks. Liegt das andere Ende außerhalb, gehört das Kabel trotzdem dazu und
   beide Enden werden abgeklemmt.
 - **Enden je Kabel:** Seite A ein Ende an `von_*`. Seite B ein Ende an `nach_*` oder je
-  Strang ein Ende. Ein Breakout QSFP+→4×SFP+ hat fünf Enden.
+  **belegtem** Strang ein Ende. Ein Breakout QSFP+→4×SFP+ mit allen Strängen hat fünf
+  Enden. Freie Stränge (weder Gerät noch Port) sind normal, bleiben für spätere Geräte
+  frei und werden kein Ende (`regeln.strang_frei`). Ein halb erfasster Strang (Gerät
+  ohne Port oder umgekehrt) ist dagegen unvollständig.
 - **Einfrieren ist gesperrt**, solange
   - ein Kabel im Umfang unvollständig ist (Kabelnummer, Kabeltyp, A-Ende, Gegenstelle
-    oder B-Enden fehlen) oder
+    oder ein halb erfasster Breakout-Strang) oder
   - ein Gerät in den gewählten Racks nicht bestätigt ist.
 
   Die Sperre nennt jedes betroffene Kabel und Gerät. Die Liste steht in
@@ -118,6 +121,9 @@ und ohne Groß-/Kleinschreibung verglichen: „ETH0“ statt „eth0“ ist kein
 Taucht im Rückbau ein Kabel auf, das nicht in der Kabelliste steht, nimmt man es unter
 „Kabel nachtragen“ auf: Kabeltyp, A-Ende, B-Ende(n), optional Nummer, Farbe, Länge und
 Bemerkung. Code in `app/domains/umbau/nachtrag.py`.
+
+Beim Breakout gibt es je Strang eine Zeile. Freie Stränge bleiben ganz leer (in der API
+`null`) und werden kein Ende; mindestens ein B-Ende muss aufgelegt sein.
 
 - Nur im Status `rueckbau`. Die neuen Enden sind `gesteckt` und müssen wie alle anderen
   abgeklemmt werden, bevor der Umbau beginnt.
@@ -147,7 +153,7 @@ Nachweis Soll gegen Ist. Komponente `UmbauDruck.svelte`.
 | `erfassung` | `rueckbau` | Einfrieren ist nicht gesperrt |
 | `rueckbau` | `umbau` | alle Enden sind abgeklemmt |
 | `umbau` | `wiederaufbau` | jederzeit |
-| `wiederaufbau` | `abgeschlossen` | kein Ende ist mehr gesteckt oder abgeklemmt |
+| `wiederaufbau` | `abgeschlossen` | jederzeit; nicht wieder angeklemmte Enden bleiben `abgeklemmt` und stehen so im Nachweis. Ob alles läuft, prüft die Inbetriebnahme nach Runbook |
 | jeder außer `abgeschlossen` | `verworfen` | jederzeit |
 
 ### Sperrgrund

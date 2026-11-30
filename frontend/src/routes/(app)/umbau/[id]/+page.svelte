@@ -46,7 +46,14 @@
   async function wechsle(ziel: UmbauStatus) {
     if (!umbau) return;
     if (ziel === 'verworfen' && !confirm(`Umbau „${umbau.name}" verwerfen? Das lässt sich nicht rückgängig machen.`)) return;
-    if (ziel === 'abgeschlossen' && !confirm('Umbau abschließen? Danach sind keine Buchungen mehr möglich.')) return;
+    if (ziel === 'abgeschlossen') {
+      // Offene Enden sperren nicht (Fachregel 2026-11-30): der Techniker entscheidet.
+      const offen = umbau?.fortschritt.abgeklemmt ?? 0;
+      const hinweis = offen
+        ? `\n\n${offen} ${offen === 1 ? 'Ende ist' : 'Enden sind'} nicht wieder angeklemmt und ${offen === 1 ? 'bleibt' : 'bleiben'} als „abgeklemmt“ im Nachweis.`
+        : '';
+      if (!confirm(`Umbau abschließen? Danach sind keine Buchungen mehr möglich.${hinweis}`)) return;
+    }
     wechselLaeuft = true;
     errorMsg = '';
     try {
