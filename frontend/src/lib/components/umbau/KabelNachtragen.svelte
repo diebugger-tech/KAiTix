@@ -60,9 +60,13 @@
     if (bEnden.length !== (endenB > 1 ? endenB : 0)) bEnden = bEndenFuerTyp(endenB, null, bEnden);
   });
 
+  // Breakout: leere Zeilen sind freie Stränge (nicht aufgelegt, erlaubt); halb
+  // ausgefüllte nicht. Mindestens ein B-Ende muss aufgelegt sein.
+  const leer = (e: BEnde) => e.nach_device_id === null && !e.nach_port.trim();
+  const voll = (e: BEnde) => e.nach_device_id !== null && !!e.nach_port.trim();
   const bVollstaendig = $derived(
     breakout
-      ? bEnden.every(e => e.nach_device_id !== null && e.nach_port.trim())
+      ? bEnden.every(e => leer(e) || voll(e)) && bEnden.some(voll)
       : bDeviceId !== null && !!bPort.trim()
   );
   const sperre = $derived(
@@ -72,7 +76,7 @@
         ? 'A-Ende: Gerät und Port angeben.'
         : !bVollstaendig
           ? breakout
-            ? 'Alle B-Enden mit Gerät und Port angeben.'
+            ? 'Mindestens ein B-Ende mit Gerät und Port; freie Enden ganz leer lassen.'
             : 'B-Ende: Gerät und Port angeben.'
           : null
   );
@@ -82,7 +86,7 @@
     busy = true;
     fehler = '';
     const b = breakout
-      ? bEnden.map(e => ({ device_id: e.nach_device_id as number, port: e.nach_port.trim() }))
+      ? bEnden.map(e => (voll(e) ? { device_id: e.nach_device_id as number, port: e.nach_port.trim() } : null))
       : [{ device_id: bDeviceId as number, port: bPort.trim() }];
     try {
       await onconfirm({

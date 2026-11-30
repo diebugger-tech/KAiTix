@@ -380,3 +380,43 @@ async def test_nachtrag_entfernen(client: AsyncClient, db: AsyncSession):
     ]
     assert len(protokoll) == 1
     assert "X-17" in protokoll[0]["grund"]
+
+
+async def test_nachtrag_breakout_mit_freien_straengen(
+    client: AsyncClient, db: AsyncSession
+):
+    """Fachregel 2026-11-30: freie Stränge (null) sind auch beim Nachtrag erlaubt."""
+    szene, umbau = await _eingefroren(client, db)
+    breakout = szene.typen["breakout"].id
+    b = [
+        {"device_id": szene.srv2.id, "port": "sfp1"},
+        None,
+        {"device_id": szene.srv2.id, "port": "sfp3"},
+        None,
+    ]
+
+    alle_frei = await _nachtragen(
+        client, umbau["id"], _nachtrag(szene, kabeltyp_id=breakout, b=[None] * 4)
+    )
+    passt = await _nachtragen(
+        client, umbau["id"], _nachtrag(szene, kabeltyp_id=breakout, b=b)
+    )
+
+    assert alle_frei.status_code == 422, alle_frei.text
+    assert passt.status_code == 200, passt.text
+    b_enden = sorted(
+        e["ende_nr"]
+        for e in passt.json()["enden"]
+        if e["nachtrag_nr"] is not None and e["seite"] == "B"
+    )
+    assert b_enden == [1, 3]
+
+
+async def test_nachtrag_normales_kabel_braucht_sein_b_ende(
+    client: AsyncClient, db: AsyncSession
+):
+    szene, umbau = await _eingefroren(client, db)
+
+    ohne = await _nachtragen(client, umbau["id"], _nachtrag(szene, b=[None]))
+
+    assert ohne.status_code == 422, ohne.text

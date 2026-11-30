@@ -122,6 +122,9 @@ Taucht im Rückbau ein Kabel auf, das nicht in der Kabelliste steht, nimmt man e
 „Kabel nachtragen“ auf: Kabeltyp, A-Ende, B-Ende(n), optional Nummer, Farbe, Länge und
 Bemerkung. Code in `app/domains/umbau/nachtrag.py`.
 
+Beim Breakout gibt es je Strang eine Zeile. Freie Stränge bleiben ganz leer (in der API
+`null`) und werden kein Ende; mindestens ein B-Ende muss aufgelegt sein.
+
 - Nur im Status `rueckbau`. Die neuen Enden sind `gesteckt` und müssen wie alle anderen
   abgeklemmt werden, bevor der Umbau beginnt.
 - Die Enden haben `cable_id` NULL und eine je Umbau fortlaufende `nachtrag_nr`. Ohne

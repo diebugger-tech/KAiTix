@@ -71,7 +71,9 @@ class NachtragEingabe(BaseModel):
     laenge_m: Optional[float] = Field(None, gt=0, lt=10_000)
     bemerkung: Optional[str] = Field(None, max_length=200)
     a: EndpunktEingabe
-    b: List[EndpunktEingabe] = Field(..., min_length=1)
+    # Je B-Ende ein Eintrag, beim Breakout in Strang-Reihenfolge. null = freier Strang
+    # (nicht aufgelegt, Fachregel 2026-11-30); mindestens ein Ende muss belegt sein.
+    b: List[Optional[EndpunktEingabe]] = Field(..., min_length=1)
 
     _leer = field_validator("kabel_nr", "farbe", "bemerkung")(_leer_ist_none)
 

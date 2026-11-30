@@ -35,7 +35,7 @@ class NachtragService:
             raise HTTPException(status_code=409, detail=sperre)
 
         kabeltyp = await self._kabeltyp(eingabe)
-        endpunkte = [eingabe.a, *eingabe.b]
+        endpunkte = [eingabe.a, *(punkt for punkt in eingabe.b if punkt is not None)]
         orte = await self._orte(endpunkte)
         _pruefe_doppelt(endpunkte, orte)
         enden = await self._enden(umbau_id)
@@ -67,6 +67,7 @@ class NachtragService:
         seiten = [("A", 1, None, eingabe.a)] + [
             ("B", nr, nr if breakout else None, punkt)
             for nr, punkt in enumerate(eingabe.b, start=1)
+            if punkt is not None
         ]
         neue = []
         for seite, ende_nr, strand_number, punkt in seiten:
@@ -130,6 +131,13 @@ class NachtragService:
                     f"Kabeltyp „{kabeltyp.name}“ hat {kabeltyp.enden_b} B-Enden, "
                     f"angegeben sind {len(eingabe.b)}."
                 ),
+            )
+        # Freie Stränge (null) nur beim Breakout, und mindestens ein Ende aufgelegt.
+        belegt = [punkt for punkt in eingabe.b if punkt is not None]
+        if not belegt or (kabeltyp.enden_b == 1 and len(belegt) != 1):
+            raise HTTPException(
+                status_code=422,
+                detail="Mindestens ein B-Ende braucht Gerät und Port.",
             )
         return kabeltyp
 
