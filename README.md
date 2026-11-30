@@ -321,14 +321,50 @@ Danach im App-Menü **KAiTix** starten. Details, Updates und Grenzen:
 KAiTix als installiertes Programm mit eigenem Fenster. Läuft nur auf dem eigenen
 Rechner (`127.0.0.1`), ohne Server im Netz. Python, Node und Git sind **nicht** nötig.
 
-Download: [Releases](https://github.com/diebugger-tech/KAiTix/releases/latest), Abschnitt
-*Assets*.
+#### Herunterladen
+
+Aus dem neuesten Release, ohne GitHub-Konto:
+
+| System | Direkt-Download |
+|---|---|
+| Windows 10/11 | [KAiTix-windows-x64-setup.exe](https://github.com/diebugger-tech/KAiTix/releases/latest/download/KAiTix-windows-x64-setup.exe) |
+| Debian, Ubuntu, Mint | [KAiTix-linux-amd64.deb](https://github.com/diebugger-tech/KAiTix/releases/latest/download/KAiTix-linux-amd64.deb) |
+| andere Linux | [KAiTix-linux-x86_64.AppImage](https://github.com/diebugger-tech/KAiTix/releases/latest/download/KAiTix-linux-x86_64.AppImage) |
+
+Im Terminal (Linux):
+
+```bash
+cd ~/Downloads
+wget https://github.com/diebugger-tech/KAiTix/releases/latest/download/KAiTix-linux-amd64.deb
+```
+
+<details>
+<summary>Testversion aus einem Pull Request (vor dem Release)</summary>
+
+Jeder Build eines Pull Requests hängt die Installer 7 Tage lang an den Lauf. Das braucht
+eine Anmeldung bei GitHub:
+
+1. Unter *Actions → Desktop-Apps* den Lauf öffnen, links **Summary**, ganz unten
+   *Artifacts*: `kaitix-windows` oder `kaitix-linux` herunterladen (ZIP).
+2. ZIP entpacken. Die Installer liegen danach im Ordner `kaitix-windows` bzw.
+   `kaitix-linux`; apt braucht den Pfad dorthin:
+   `sudo apt install ~/Downloads/kaitix-linux/KAiTix-linux-amd64.deb`
+
+Im Terminal mit angemeldetem `gh`:
+`gh run download <Lauf-Nummer> -R diebugger-tech/KAiTix -n kaitix-linux -D ~/Downloads/kaitix-linux`
+
+</details>
 
 #### Windows 10/11
 
 1. `KAiTix-windows-x64-setup.exe` herunterladen.
-2. Doppelklick. Erscheint „Der Computer wurde durch Windows geschützt“: **Weitere
-   Informationen → Trotzdem ausführen** (der Installer ist nicht signiert).
+2. Doppelklick. Erscheint „Der Computer wurde durch Windows geschützt“ (SmartScreen):
+   **Weitere Informationen → Trotzdem ausführen**. Der Installer ist noch nicht signiert.
+   - Windows 10: Das reicht, eine härtere Sperre gibt es dort nicht.
+   - Windows 11 mit eingeschalteter **Intelligenter App-Steuerung** (Windows-Sicherheit →
+     App- & Browsersteuerung): Sie blockiert unsignierte Programme ganz, auch für
+     Administratoren. Bis zur Signatur hilft nur, sie auszuschalten.
+   - Firmengeräte mit AppLocker/WDAC: Freigabe durch die IT nötig.
 3. Installieren. Es sind keine Administratorrechte nötig, KAiTix wird nur für den
    eigenen Benutzer installiert.
 4. Auf der letzten Seite ist **Desktop-Verknüpfung erstellen** angehakt: KAiTix liegt
@@ -339,16 +375,20 @@ Daten: `%APPDATA%\kaitix\` (Datenbank `kaitix.db`, Sicherungen, `server.log`).
 #### Linux: Debian, Ubuntu, Mint
 
 ```bash
-sudo apt install ./KAiTix-linux-amd64.deb
+sudo apt install ~/Downloads/KAiTix-linux-amd64.deb
 ```
+
+`apt` braucht den Pfad zur Datei (`./` nur, wenn man im selben Ordner steht). Oder
+Doppelklick auf das `.deb`: das App Center zeigt „Möglicherweise unsicher“ (gilt für
+jedes Paket außerhalb des Stores), dann **Installieren**.
 
 Danach **KAiTix** im App-Menü öffnen.
 
 #### Linux: andere Distributionen (AppImage)
 
 ```bash
-chmod +x KAiTix-linux-x86_64.AppImage
-./KAiTix-linux-x86_64.AppImage
+chmod +x ~/Downloads/KAiTix-linux-x86_64.AppImage
+~/Downloads/KAiTix-linux-x86_64.AppImage
 ```
 
 Daten unter Linux: `~/.local/share/kaitix/`.
