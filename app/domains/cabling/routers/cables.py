@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.api.deps import get_username
 from app.domains.cabling.schemas import Cable, CableCreate, CableUpdate
-from app.domains.cabling.services import CablingService
+from app.domains.cabling.services import CABLE_COLOR_LEGEND, CablingService
 
 router = APIRouter()
 
@@ -14,7 +14,7 @@ async def get_cable_color_legend():
     """
     Returns the standardized data center cable color coding legend.
     """
-    return CablingService.CABLE_COLOR_LEGEND
+    return CABLE_COLOR_LEGEND
 
 
 @router.get("/suggest-color")
