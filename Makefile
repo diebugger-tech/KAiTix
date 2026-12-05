@@ -5,11 +5,15 @@
 BACKEND_PORT  := 8003
 FRONTEND_PORT := 5175
 
+# ty (Astral): zusätzlicher, nicht blockierender Typ-Check. Konfiguration: ty.toml.
+# Version bewusst gepinnt; Upgrade = diese Zeile ändern und `make ty` vergleichen.
+TY_VERSION    := 1.2.0
+
 # Verzeichnisse, die find bei clean/clean-bak überspringt.
 # Hinweis: -prune nicht mit -delete kombinieren (-delete impliziert -depth und hebelt -prune aus).
 FIND_PRUNE := \( -path ./.venv -o -path ./frontend/node_modules -o -path ./node_modules -o -path ./.git -o -path ./.direnv \) -prune -o
 
-.PHONY: install update dev dev-frontend dev-all stop stop-backend stop-frontend status help test lint format migrate-create migrate-apply db-shell restart-all clean clean-bak check-branch
+.PHONY: install update dev dev-frontend dev-all stop stop-backend stop-frontend status help test lint ty format migrate-create migrate-apply db-shell restart-all clean clean-bak check-branch
 
 # Beendet alle Prozesse auf einem TCP-Port: erst SIGTERM, nach max. 5 s SIGKILL.
 # Schlägt nicht fehl, wenn nichts läuft. $(1) = Port, $(2) = Name
@@ -121,6 +125,7 @@ help:
 	@echo "  make update           main pullen, install + migrate-apply"
 	@echo "  make test             pytest"
 	@echo "  make lint             ruff + mypy"
+	@echo "  make ty               ty-Typ-Check (zusätzlich, nicht blockierend)"
 	@echo "  make format           ruff fix + format"
 	@echo "  make migrate-create message='...'  Alembic Revision"
 	@echo "  make migrate-apply    Alembic upgrade head"
@@ -146,6 +151,11 @@ lint:
 	ruff check .
 	@echo ">>> Typ-Check mit mypy..."
 	mypy .
+
+# Nicht blockierend (--exit-zero): meldet nur. Maßgeblich bleibt mypy in `lint`.
+ty:
+	@echo ">>> Typ-Check mit ty $(TY_VERSION) (zusätzlich, nicht blockierend)..."
+	uvx ty@$(TY_VERSION) check --exit-zero
 
 format:
 	@echo ">>> Formatiere Code mit ruff..."

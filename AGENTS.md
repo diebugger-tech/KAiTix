@@ -129,6 +129,10 @@ Vor jedem Agenten-Task:
   - Kein pre-commit Hook — ruff würde Commit fehlschlagen lassen, Agent würde dann --no-verify nutzen (verboten)
 - **Tests**: `pytest` mit `asyncio_mode=auto`, `httpx.AsyncClient` für API-Tests
 - **Linting**: `ruff` für Formatierung und Linting, `mypy` für Typprüfung
+- **ty (zusätzlich, nicht blockierend)**: `make ty` nach jeder Python-Änderung laufen lassen (dauert < 1 s).
+  - Maßgeblich bleibt `mypy` (`make lint`). ty meldet nur (`--exit-zero`), Version in `Makefile` (`TY_VERSION`) gepinnt, Konfiguration in `ty.toml` (prüft `app/` und `tests/`).
+  - Regel: Durch DEINE Änderung darf die Zahl der ty-Diagnosen nicht steigen (Basis 2026-12-05: 25). Bestehende Diagnosen nicht nebenbei „aufräumen“ — viele sind Fehlalarme (gemischte Dicts, reportlab-Overrides).
+  - `# type: ignore` NICHT entfernen, auch wenn ty sie für unnötig hält — sie gehören mypy (Regel `unused-type-ignore-comment` ist deshalb aus).
 
 ## Agent-Branch-Workflow
 
@@ -186,6 +190,7 @@ Dieses Repository dokumentiert und verwaltet die Hardware- und Strominfrastruktu
 | `make test` | pytest |
 | `make format` | ruff fix + format |
 | `make lint` | ruff + mypy |
+| `make ty` | ty-Typ-Check (zusätzlich, nicht blockierend) |
 | `make migrate-create message='...'` | Alembic Revision |
 | `make migrate-apply` | Alembic upgrade head |
 | `make clean` | pycache, pyc, .bak bereinigen |

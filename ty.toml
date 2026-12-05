@@ -1,0 +1,17 @@
+# ty (Astral) - zusätzlicher, NICHT blockierender Typ-Check.
+# Maßgeblich bleibt mypy (make lint). Aufruf: make ty
+# Version ist im Makefile gepinnt (TY_VERSION).
+
+[environment]
+python = ".venv"
+
+[src]
+# Anwendungscode und Tests. Beispielskripte ("KAiTix Docs/"), frontend/ und
+# die Einmal-Skripte im Wurzelverzeichnis bleiben außen vor.
+include = ["app", "tests"]
+
+[rules]
+# Die "# type: ignore"-Kommentare im Code gehören mypy. ty braucht viele davon
+# nicht und würde sie als unbenutzt melden; entfernt man sie, meldet mypy
+# wieder. Solange mypy der maßgebliche Prüfer ist, bleibt diese Regel aus.
+unused-type-ignore-comment = "ignore"
